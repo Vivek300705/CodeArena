@@ -43,7 +43,11 @@ function ProgressArc({ rate, color }) {
 }
 
 export default function ProblemList() {
-  useSEO({ title: 'Algorithm Arena | CodeArena', description: 'Practice and solve algorithm problems to improve your coding skills on CodeArena.' });
+  useSEO({ 
+    title: 'Problems | CodeArena - Practice Coding Challenges', 
+    description: 'Solve coding problems and challenges on CodeArena. Practice DSA, algorithms, and competitive programming.',
+    exact: true
+  });
   const navigate = useNavigate();
 
   const [search, setSearch] = useState('');
@@ -109,10 +113,10 @@ export default function ProblemList() {
         >
           <h1 className="text-3xl md:text-4xl font-black font-display tracking-wide mb-2 flex items-center gap-3">
             <div className="w-2 h-8 bg-[var(--forge-ember)]"></div>
-            ALGORITHM ARENA
+            Coding Problems
           </h1>
           <p className="text-[var(--forge-steel)] font-mono text-sm uppercase tracking-widest pl-5">
-            Select a target. Enter the arena. Prove your worth.
+            Solve coding problems and challenges. Practice DSA, algorithms, and competitive programming.
           </p>
         </motion.div>
 
@@ -242,81 +246,106 @@ export default function ProblemList() {
 
         {/* Problem Array - Compact List Mode */}
         <div className="flex flex-col gap-2">
-          <AnimatePresence mode="popLayout">
-            {paginated.map((problem, idx) => {
-              const diff = capitalize(problem.difficulty);
-              const isSolved = problem.status === 'solved';
-              const accRate = problem.acceptanceRate || (40 + (problem.title.length * 2) % 40);
-              
-              let badgeColor = 'var(--forge-green)';
-              if (diff === 'Medium') badgeColor = 'var(--forge-yellow)';
-              if (diff === 'Hard') badgeColor = 'var(--forge-red)';
+          {loading ? (
+            <div className="flex flex-col gap-2">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="bg-[var(--forge-panel)] border border-[var(--forge-border)] py-4 px-5 md:px-6 flex flex-col md:flex-row md:items-center justify-between rounded-lg animate-pulse">
+                  <div className="flex items-center gap-5">
+                    <div className="w-12 h-4 bg-white/10 rounded"></div>
+                    <div className="flex flex-col gap-2">
+                      <div className="w-48 h-5 bg-white/10 rounded"></div>
+                      <div className="flex gap-2">
+                        <div className="w-16 h-3 bg-white/5 rounded"></div>
+                        <div className="w-16 h-3 bg-white/5 rounded"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-6 mt-4 md:mt-0">
+                    <div className="w-16 h-6 bg-white/10 rounded"></div>
+                    <div className="w-10 h-10 bg-white/10 rounded-full"></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              <AnimatePresence mode="popLayout">
+                {paginated.map((problem, idx) => {
+                  const diff = capitalize(problem.difficulty);
+                  const isSolved = problem.status === 'solved';
+                  const accRate = problem.acceptanceRate || (40 + (problem.title.length * 2) % 40);
+                  
+                  let badgeColor = 'var(--forge-green)';
+                  if (diff === 'Medium') badgeColor = 'var(--forge-yellow)';
+                  if (diff === 'Hard') badgeColor = 'var(--forge-red)';
 
-              return (
-                <motion.div
-                  key={problem._id}
-                  layout
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.2, delay: Math.min(idx * 0.02, 0.1) }}
-                  onClick={() => navigate(`/problems/${problem._id}`)}
-                  className="group relative bg-[var(--forge-panel)] border border-[var(--forge-border)] py-4 px-5 md:px-6 flex flex-col md:flex-row md:items-center justify-between cursor-pointer overflow-hidden rounded-lg transition-all duration-200 hover:bg-[#181F26] hover:border-[var(--forge-steel)]/40 hover:shadow-lg"
+                  return (
+                    <motion.div
+                      key={problem._id}
+                      layout
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.98 }}
+                      transition={{ duration: 0.2, delay: Math.min(idx * 0.02, 0.1) }}
+                      onClick={() => navigate(`/problems/${problem._id}`)}
+                      className="group relative bg-[var(--forge-panel)] border border-[var(--forge-border)] py-4 px-5 md:px-6 flex flex-col md:flex-row md:items-center justify-between cursor-pointer overflow-hidden rounded-lg transition-all duration-200 hover:bg-[#181F26] hover:border-[var(--forge-steel)]/40 hover:shadow-lg"
+                    >
+                      <div className={`absolute left-0 top-0 bottom-0 w-[4px] transition-all duration-300 rounded-l-lg ${isSolved ? 'bg-[var(--forge-green)]' : 'bg-transparent group-hover:bg-[var(--forge-ember)]'}`} />
+
+                      {/* Left Side: ID, Title, Tags */}
+                      <div className="flex items-center gap-5 min-w-0 pr-4">
+                        {/* ID */}
+                        <div className="w-12 flex-shrink-0 text-[var(--forge-dim)] font-mono text-sm group-hover:text-[var(--forge-ember)] transition-colors pl-2">
+                          #{String(idx + 1 + (page - 1) * ITEMS_PER_PAGE).padStart(3, '0')}
+                        </div>
+
+                        <div className="flex flex-col justify-center min-w-0 gap-1.5">
+                          <div className="flex items-center gap-3">
+                            <h3 className="font-bold text-base md:text-lg text-white truncate transition-colors group-hover:text-blue-200">
+                              {problem.title}
+                            </h3>
+                            {isSolved && (
+                              <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-[var(--forge-green)] text-black">
+                                Solved
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {(problem.tags || []).slice(0, 4).map(tag => (
+                              <span key={tag} className="text-[10px] px-2 py-0.5 border border-white/10 bg-[#0C1015] text-[var(--forge-steel)] font-mono rounded">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right Side: Difficulty & Progress */}
+                      <div className="flex items-center gap-6 mt-4 md:mt-0 flex-shrink-0 bg-[#0C1015] md:bg-transparent p-2 md:p-0 rounded-md border border-[var(--forge-border)] md:border-none self-start md:self-auto w-full md:w-auto justify-between md:justify-end pr-2 md:pr-0">
+                         <span className="md:hidden text-[9px] font-mono text-[var(--forge-dim)] uppercase tracking-widest">Stats:</span>
+                         <div className="flex items-center gap-6">
+                           <DifficultyBadge difficulty={diff} className="w-20 justify-center" />
+                           <div className="relative group/tooltip flex items-center justify-center">
+                             <ProgressArc rate={accRate} color={badgeColor} />
+                           </div>
+                         </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+
+              {paginated.length === 0 && (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="py-24 text-center border-2 border-[var(--forge-border)] bg-[var(--forge-surface)] rounded-xl border-dashed relative overflow-hidden"
                 >
-                  <div className={`absolute left-0 top-0 bottom-0 w-[4px] transition-all duration-300 rounded-l-lg ${isSolved ? 'bg-[var(--forge-green)]' : 'bg-transparent group-hover:bg-[var(--forge-ember)]'}`} />
-
-                  {/* Left Side: ID, Title, Tags */}
-                  <div className="flex items-center gap-5 min-w-0 pr-4">
-                    {/* ID */}
-                    <div className="w-12 flex-shrink-0 text-[var(--forge-dim)] font-mono text-sm group-hover:text-[var(--forge-ember)] transition-colors pl-2">
-                      #{String(idx + 1 + (page - 1) * ITEMS_PER_PAGE).padStart(3, '0')}
-                    </div>
-
-                    <div className="flex flex-col justify-center min-w-0 gap-1.5">
-                      <div className="flex items-center gap-3">
-                        <h3 className="font-bold text-base md:text-lg text-white truncate transition-colors group-hover:text-blue-200">
-                          {problem.title}
-                        </h3>
-                        {isSolved && (
-                          <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-[var(--forge-green)] text-black">
-                            Solved
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(problem.tags || []).slice(0, 4).map(tag => (
-                          <span key={tag} className="text-[10px] px-2 py-0.5 border border-white/10 bg-[#0C1015] text-[var(--forge-steel)] font-mono rounded">
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Side: Difficulty & Progress */}
-                  <div className="flex items-center gap-6 mt-4 md:mt-0 flex-shrink-0 bg-[#0C1015] md:bg-transparent p-2 md:p-0 rounded-md border border-[var(--forge-border)] md:border-none self-start md:self-auto w-full md:w-auto justify-between md:justify-end pr-2 md:pr-0">
-                     <span className="md:hidden text-[9px] font-mono text-[var(--forge-dim)] uppercase tracking-widest">Stats:</span>
-                     <div className="flex items-center gap-6">
-                       <DifficultyBadge difficulty={diff} className="w-20 justify-center" />
-                       <div className="relative group/tooltip flex items-center justify-center">
-                         <ProgressArc rate={accRate} color={badgeColor} />
-                       </div>
-                     </div>
-                  </div>
+                  <div className="text-[var(--forge-dim)] font-mono text-sm tracking-widest uppercase mb-2">System Alert</div>
+                  <p className="text-[var(--forge-steel)] font-bold text-lg">No algorithms matched your target parameters.</p>
                 </motion.div>
-              );
-            })}
-          </AnimatePresence>
-
-          {paginated.length === 0 && !loading && (
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="py-24 text-center border-2 border-[var(--forge-border)] bg-[var(--forge-surface)] rounded-xl border-dashed relative overflow-hidden"
-            >
-              <div className="text-[var(--forge-dim)] font-mono text-sm tracking-widest uppercase mb-2">System Alert</div>
-              <p className="text-[var(--forge-steel)] font-bold text-lg">No algorithms matched your target parameters.</p>
-            </motion.div>
+              )}
+            </>
           )}
         </div>
 
