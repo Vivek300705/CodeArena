@@ -8,7 +8,7 @@ services:
     name: codearena-api
     runtime: docker
     plan: free
-    region: ohio
+    region: oregon
     rootDir: server
 
     dockerfilePath: Dockerfile.api
@@ -50,7 +50,7 @@ services:
     name: codearena-worker
     runtime: docker
     plan: free
-    region: ohio
+    region: oregon
     rootDir: server
 
     dockerfilePath: Dockerfile.worker

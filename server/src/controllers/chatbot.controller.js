@@ -226,6 +226,14 @@ export const handleChat = async (req, res) => {
     res.json({ response: response.text });
   } catch (error) {
     logger.error({ err: error }, 'Error in chatbot controller');
+    
+    // Check if it's a location not supported error from Gemini
+    if (error.status === 400 && error.message && error.message.includes('User location is not supported')) {
+      return res.status(502).json({ 
+        error: 'The AI service is currently blocked in the server\\'s hosting region. Please try changing the hosting region or deploying elsewhere.' 
+      });
+    }
+
     res.status(500).json({ error: error.message || 'Failed to process chat message', details: error });
   }
 };
