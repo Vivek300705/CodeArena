@@ -13,9 +13,10 @@ function parseBool(value) {
 }
 
 function shouldUseTls(redisUrl) {
+  if (String(redisUrl || "").startsWith("rediss://")) return true;
   const forced = parseBool(process.env.REDIS_TLS);
   if (forced !== undefined) return forced;
-  return String(redisUrl || "").startsWith("rediss://");
+  return false;
 }
 
 function isTlsPlaintextMismatch(err) {
@@ -40,13 +41,20 @@ export function createRedisClient({ url = process.env.REDIS_URL, tls } = {}) {
   const useTls = desiredTls;
   return createClient({
     url: normalizedUrl,
-    socket: useTls
-      ? {
-          tls: true,
-          // Many managed Redis providers use custom CAs; allow override via env.
-          rejectUnauthorized: parseBool(process.env.REDIS_REJECT_UNAUTHORIZED) ?? false,
-        }
-      : undefined,
+    disableOfflineQueue: true,
+    socket: {
+      ...(useTls
+        ? {
+            tls: true,
+            // Many managed Redis providers use custom CAs; allow override via env.
+            rejectUnauthorized: parseBool(process.env.REDIS_REJECT_UNAUTHORIZED) ?? false,
+          }
+        : {}),
+      reconnectStrategy: (retries) => {
+        // Back off exponentially up to 10s so DNS failures don't hammer the process
+        return Math.min(retries * 500, 10000);
+      },
+    },
   });
 }
 

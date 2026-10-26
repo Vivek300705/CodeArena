@@ -14,8 +14,24 @@ import {
 
 import { forgotPassword } from "../controllers/forgotPassword.js";
 import { resetPassword } from "../controllers/resetPassword.js";
+import User from "../models/User.model.js";
 
 const router = express.Router();
+
+router.get("/check-username", async (req, res, next) => {
+  try {
+    const { username } = req.query;
+    if (!username || typeof username !== "string" || username.trim().length < 3) {
+      return res.json({ available: false });
+    }
+    const existing = await User.findOne({
+      username: { $regex: new RegExp(`^${username.trim()}$`, "i") },
+    });
+    return res.json({ available: !existing });
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.post("/register", validate(registerSchema), registerUser);
 
