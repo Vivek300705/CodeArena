@@ -9,8 +9,11 @@ import {
 const PROBLEM_TTL = 3600; // 1 hour
 const LIST_TTL = 300;     // 5 minutes for paginated lists
 
-const problemKey = (id) => `problem:${id}`;
-const slugKey = (slug) => `problem:slug:${slug}`;
+// Hidden tests and driver code must never reach players. The keys are versioned because older
+// cached copies (and the benchmark's `problem:<id>` entry) hold the full document.
+const PRIVATE_FIELDS = "-testcases -driverCode";
+const problemKey = (id) => `problem:public:${id}`;
+const slugKey = (slug) => `problem:public:slug:${slug}`;
 const listKey = (query) => `problems:list:v2:${JSON.stringify(query)}`;
 
 export const createProblem = async (req, res, next) => {
@@ -70,7 +73,7 @@ export const getProblemById = async (req, res, next) => {
     const problem = await Problem.findOne({
       _id: req.params.id,
       isDeleted: false,
-    });
+    }).select(PRIVATE_FIELDS);
 
     if (!problem) {
       return res.status(404).json({ message: "Problem not found" });
@@ -148,7 +151,7 @@ export const getProblemBySlug = async (req, res, next) => {
     const problem = await Problem.findOne({
       slug: req.params.slug,
       isDeleted: false,
-    });
+    }).select(PRIVATE_FIELDS);
 
     if (!problem) {
       return res.status(404).json({ message: "Problem not found" });

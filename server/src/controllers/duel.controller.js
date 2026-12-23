@@ -19,7 +19,8 @@ export const challengeUser = async (req, res, next) => {
       success: true,
       data: {
         duelId,
-        problems,
+        // Full documents include the hidden tests.
+        problems: problems.map(({ _id, title, difficulty }) => ({ _id, title, difficulty })),
       },
       message: "Challenge created",
     });
