@@ -1,7 +1,24 @@
-import { spawn } from "child_process";
+import { spawn, spawnSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import logger from "../config/logger.js";
+
+const MAX_OUTPUT = 5 * 1024 * 1024;
+const COMPILE_TIMEOUT_MS = 60000; // the free Render plan has a fraction of a CPU
+const isWindows = process.platform === "win32";
+const python = isWindows ? "python" : "python3";
+
+// Direct-mode commands. Compilers run in <run>/build, programs in <run>/tc_N.
+const main = `"${path.join("..", "build", "main")}"`;
+const LANGUAGES = {
+  cpp: { compile: "g++ solution.cpp -O2 -o main", run: main, cpu: 2, capMemory: true },
+  c: { compile: "gcc solution.c -O2 -o main -lm", run: main, cpu: 2, capMemory: true },
+  rust: { compile: "rustc -o main solution.rs", run: main, cpu: 2, capMemory: true },
+  go: { compile: "go build -o main solution.go", run: main, cpu: 2 },
+  java: { compile: "javac solution.java", run: `java -cp "${path.join("..", "build")}" solution`, cpu: 4 },
+  python: { run: `${python} solution.py`, cpu: 10, capMemory: true },
+  node: { run: "node solution.js", cpu: 10 },
+};
 
 /**
  * Helper: Normalize Windows path for Docker volume mounts.
@@ -16,100 +33,131 @@ const normalizePathForDocker = (absolutePath) => {
 /**
  * Helper: Run a command (Docker or local) with timeout.
  */
-const runCommandWrapper = (cmd, timeoutMs) => {
+const runCommandWrapper = (cmd, timeoutMs, options = {}) => {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, { shell: true, windowsHide: true });
+    const child = spawn(cmd, { shell: true, windowsHide: true, ...options });
 
     let stdout = "";
     let stderr = "";
-
-    child.stdout.on("data", (data) => { stdout += data.toString(); });
-    child.stderr.on("data", (data) => { stderr += data.toString(); });
-
     let isDone = false;
-    const timer = setTimeout(() => {
-      if (!isDone) {
-        isDone = true;
-        child.kill("SIGKILL");
-        const err = new Error("Time Limit Exceeded");
-        err.code = 124;
-        err.stdout = stdout;
-        err.stderr = stderr;
-        reject(err);
-      }
-    }, timeoutMs);
 
-    child.on("exit", (code) => {
+    const fail = (message, code) => {
       if (isDone) return;
       isDone = true;
       clearTimeout(timer);
-      if (code !== 0 && code !== null) {
-        const err = new Error(`Command failed with code ${code}`);
-        err.code = code;
-        err.stdout = stdout;
-        err.stderr = stderr;
-        reject(err);
-      } else {
-        resolve({ stdout, stderr });
+      child.kill("SIGKILL");
+      reject(Object.assign(new Error(message), { code, stdout, stderr }));
+    };
+    const timer = setTimeout(() => fail("Time Limit Exceeded", 124), timeoutMs);
+
+    child.stdout.on("data", (data) => {
+      stdout += data;
+      if (stdout.length > MAX_OUTPUT) {
+        stdout = "";
+        fail("Output Limit Exceeded", 1);
       }
     });
+    child.stderr.on("data", (data) => {
+      if (stderr.length < MAX_OUTPUT) stderr += data;
+    });
 
-    child.on("error", (err) => {
+    child.on("error", (err) => fail(err.message, err.code));
+    child.on("close", (code, signal) => {
+      // 152 is how a shell reports SIGXCPU, sent when the CPU limit runs out.
+      if (signal === "SIGXCPU" || code === 152) return fail("Time Limit Exceeded", 124);
+      if (code !== 0) return fail(`Program stopped with ${signal || `code ${code}`}`, code ?? 1);
       if (isDone) return;
       isDone = true;
       clearTimeout(timer);
-      err.stdout = stdout;
-      err.stderr = stderr;
-      reject(err);
+      resolve({ stdout, stderr });
     });
   });
 };
+
+let nextUid = 20000;
+
+/**
+ * Direct execution shares a container with the API, so user code runs as a throwaway
+ * user with an empty environment: it cannot read our secrets or other players' runs.
+ * shortcut: no network isolation and a shared CPU, use a separate sandbox service for real traffic.
+ */
+const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeoutMs }) => {
+  const isolate = !isWindows;
+  if (isolate && process.getuid() !== 0) {
+    throw new Error("Refusing to run user code: direct execution must start as root so it can drop to a throwaway user.");
+  }
+
+  const buildDir = path.join(path.dirname(tcDir), "build");
+  const isNewRun = !fs.existsSync(buildDir);
+  if (isNewRun) fs.mkdirSync(buildDir);
+
+  // The first test creates the run's user; later tests reuse the owner of its build folder.
+  let uid;
+  if (isolate) {
+    if (isNewRun) nextUid = nextUid >= 60000 ? 20000 : nextUid + 1;
+    uid = isNewRun ? nextUid : fs.statSync(buildDir).uid;
+  }
+  const own = (dir) => {
+    if (!isolate) return;
+    fs.chownSync(dir, uid, uid);
+    fs.chmodSync(dir, 0o700);
+  };
+
+  const run = async (command, cwd, ms, limits) => {
+    if (!isolate) return runCommandWrapper(command, ms, { cwd });
+    try {
+      return await runCommandWrapper(`ulimit ${limits} && ${command}`, ms, {
+        cwd,
+        uid,
+        gid: uid,
+        shell: "/bin/bash",
+        env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: cwd, TMPDIR: cwd, LANG: "C.UTF-8" },
+      });
+    } finally {
+      // Ends anything the program left running, as that user, so it can only reach its own processes.
+      spawnSync("/bin/bash", ["-c", "kill -9 -1"], { uid, gid: uid, env: {} });
+    }
+  };
+
+  if (lang.compile && isNewRun) {
+    fs.copyFileSync(path.join(tcDir, fileName), path.join(buildDir, fileName));
+    own(buildDir);
+    try {
+      await run(lang.compile, buildDir, COMPILE_TIMEOUT_MS, "-u 256 -f 262144");
+    } catch (err) {
+      fs.rmSync(buildDir, { recursive: true, force: true }); // so the next test reports the same error
+      if (err.code === 124) err.message = "Compilation took too long";
+      throw Object.assign(err, { code: 1 });
+    }
+  }
+  own(buildDir);
+  own(tcDir);
+
+  const memory = lang.capMemory ? ` -v ${(memoryLimit || 256) * 1024}` : "";
+  // Only the CPU limit is soft: reaching it sends SIGXCPU, which tells a timeout from a crash.
+  const start = Date.now();
+  const result = await run(`${lang.run} < input.txt`, tcDir, timeoutMs, `-u 128 -f 65536${memory} && ulimit -S -t ${lang.cpu}`);
+  return { ...result, runtime: Date.now() - start };
+};
+
+// One direct run at a time: several compilers at once would exhaust a small server.
+let lastRun = Promise.resolve();
 
 /**
  * Execute code using Docker (default) or directly (if USE_DOCKER=false).
  */
 export async function executeCode({ language, tcDir, fileName, memoryLimit, timeoutMs = 15000 }) {
-  const useDocker = process.env.USE_DOCKER !== "false";
+  const lang = Object.hasOwn(LANGUAGES, language) && LANGUAGES[language];
+  if (!lang) throw new Error(`Unsupported language: ${language}`);
 
-  if (useDocker) {
+  if (process.env.USE_DOCKER !== "false") {
     logger.info(`Executing in Docker for ${fileName}...`);
     const dockerCmd = `docker run --rm -v "${normalizePathForDocker(tcDir)}:/app/code" --read-only --tmpfs /tmp:exec --cap-drop ALL --security-opt no-new-privileges --cpus=0.5 -m ${memoryLimit || 256}m --network none codearena-runner bash /app/runner.sh ${language} /app/code/${fileName} /app/code/input.txt`;
     return await runCommandWrapper(dockerCmd, timeoutMs);
-  } else {
-    logger.info(`Executing directly (No Docker) for ${fileName}...`);
-    
-    // Fallback direct execution commands matching runner.sh
-    const filePath = path.join(tcDir, fileName);
-    const inputPath = path.join(tcDir, "input.txt");
-    const tmpDir = tcDir; // Use testcase dir instead of /tmp to avoid concurrency issues
-    const mainExe = path.join(tmpDir, "main");
-    
-    let cmd = "";
-    // Note: timeout command might not be available on all OSes natively (e.g. Windows),
-    // but on Linux (Render) it is. For local Windows, runCommandWrapper already enforces a hard timeout.
-    
-    const isWindows = process.platform === "win32";
-    const timeoutPrefix = isWindows ? "" : "timeout 2s "; // 2s per execution, fallback
-    
-    if (language === "cpp") {
-      cmd = `g++ "${filePath}" -O2 -o "${mainExe}" && ${timeoutPrefix}"${mainExe}" < "${inputPath}"`;
-    } else if (language === "c") {
-      cmd = `gcc "${filePath}" -O2 -o "${mainExe}" && ${timeoutPrefix}"${mainExe}" < "${inputPath}"`;
-    } else if (language === "python" || language === "py") {
-      cmd = `${isWindows ? "python" : "python3"} "${filePath}" < "${inputPath}"`;
-    } else if (language === "node" || language === "javascript" || language === "js") {
-      cmd = `node "${filePath}" < "${inputPath}"`;
-    } else if (language === "java") {
-      const classPath = path.basename(filePath, ".java");
-      cmd = `javac "${filePath}" && cd "${tmpDir}" && ${timeoutPrefix}java ${classPath} < "${inputPath}"`;
-    } else if (language === "go") {
-      cmd = `go build -o "${mainExe}" "${filePath}" && ${timeoutPrefix}"${mainExe}" < "${inputPath}"`;
-    } else if (language === "rust" || language === "rs") {
-      cmd = `rustc -o "${mainExe}" "${filePath}" && ${timeoutPrefix}"${mainExe}" < "${inputPath}"`;
-    } else {
-      throw new Error(`Unsupported language: ${language}`);
-    }
-
-    return await runCommandWrapper(cmd, timeoutMs);
   }
+
+  logger.info(`Executing directly (No Docker) for ${fileName}...`);
+  const thisRun = lastRun.then(() => executeDirectly({ lang, tcDir, fileName, memoryLimit, timeoutMs }));
+  lastRun = thisRun.catch(() => {});
+  return thisRun;
 }

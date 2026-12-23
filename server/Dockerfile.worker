@@ -23,9 +23,6 @@ RUN apt-get update && apt-get install -y \
     rustc \
     && rm -rf /var/lib/apt/lists/*
 
-# Security: run as non-root user
-RUN addgroup --system codearena && adduser --system --ingroup codearena codearena
-
 WORKDIR /app
 
 # Copy only what we need
@@ -34,8 +31,7 @@ COPY src ./src
 COPY runner.sh ./runner.sh
 COPY package.json ./
 
-# Switch to non-root
-USER codearena
+# Stays root so the executor can drop each run to its own throwaway user
 
 # Ensure USE_DOCKER is false in this image
 ENV USE_DOCKER=false

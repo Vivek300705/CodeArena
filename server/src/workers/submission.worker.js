@@ -153,9 +153,9 @@ async function boot() {
           throw new Error("No test cases found in DB.");
         }
 
-        if (!fs.existsSync(workDir)) {
-          fs.mkdirSync(workDir, { recursive: true });
-        }
+        // A leftover folder from an interrupted run belongs to that run's user, so never reuse it.
+        fs.rmSync(workDir, { recursive: true, force: true });
+        fs.mkdirSync(workDir, { recursive: true });
 
         let overallVerdict = "Accepted";
         let overallError = null;
@@ -188,7 +188,7 @@ async function boot() {
           }
         }
 
-        let batchSize = 5;
+        const batchSize = process.env.USE_DOCKER === "false" ? 1 : 5; // direct runs are one at a time
         let hasFailure = false;
 
         for (let i = 0; i < testCases.length; i += batchSize) {
@@ -207,7 +207,7 @@ async function boot() {
 
             const start = Date.now();
             try {
-              const { stdout, stderr } = await executeCode({
+              const { stdout, stderr, runtime = Date.now() - start } = await executeCode({
                 language: submission.language,
                 tcDir,
                 fileName,
@@ -216,12 +216,12 @@ async function boot() {
               });
               
               if (stderr.trim()) {
-                return { verdict: "Runtime Error", error: stderr.trim().substring(0, 1000), time: Date.now() - start };
+                return { verdict: "Runtime Error", error: stderr.trim().substring(0, 1000), time: runtime };
               }
               if (stdout.trim() !== tc.output.trim()) {
-                return { verdict: "Wrong Answer", error: null, time: Date.now() - start };
+                return { verdict: "Wrong Answer", error: null, time: runtime };
               }
-              return { verdict: "Accepted", error: null, time: Date.now() - start };
+              return { verdict: "Accepted", error: null, time: runtime };
             } catch (execError) {
               const actualError = execError.stderr || execError.stdout || execError.message;
               

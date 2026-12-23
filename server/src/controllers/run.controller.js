@@ -80,14 +80,13 @@ export const runCode = async (req, res, next) => {
 
       const start = Date.now();
       try {
-        const { stdout, stderr } = await executeCode({
+        const { stdout, stderr, runtime: elapsed = Date.now() - start } = await executeCode({
           language,
           tcDir,
           fileName,
           memoryLimit: problem.memoryLimit,
           timeoutMs: 15000
         });
-        const elapsed = Date.now() - start;
 
         if (stderr.trim()) {
           results.push({

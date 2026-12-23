@@ -34,6 +34,9 @@ COPY src ./src
 COPY runner.sh ./runner.sh
 COPY package.json ./
 
+# No Docker inside this image: run code directly and judge in the API process
+ENV USE_DOCKER=false
+
 # App listens on this port (overridable via env)
 EXPOSE 8000
 

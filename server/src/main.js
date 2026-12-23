@@ -147,5 +147,10 @@ server.listen(PORT, () => {
       "❌ Redis connection failed"
     );
   }
+
+  // Without Docker there is no separate worker service, so judge submissions here.
+  if (process.env.USE_DOCKER === "false") {
+    await import("./workers/submission.worker.js");
+  }
 })();
 // nodemon restart trigger
