@@ -9,6 +9,14 @@ export const getProblems = async () => {
 };
 
 /**
+ * Fetch how many problems exist — GET /api/problems
+ */
+export const getProblemCount = async () => {
+  const res = await api.get('/api/problems?limit=1');
+  return res.data.total;
+};
+
+/**
  * Fetch a single problem by its MongoDB _id — GET /api/problems/:id
  */
 export const getProblemById = async (id) => {

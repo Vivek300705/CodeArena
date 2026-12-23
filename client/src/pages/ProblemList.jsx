@@ -10,38 +10,6 @@ const capitalize = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase
 
 const ITEMS_PER_PAGE = 20;
 
-function ProgressArc({ rate, color }) {
-  const radius = 14;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (rate / 100) * circumference;
-  
-  return (
-    <div className="relative w-10 h-10 flex items-center justify-center">
-      <svg className="w-10 h-10 transform -rotate-90">
-        <circle
-          cx="20" cy="20" r={radius}
-          fill="transparent"
-          stroke="var(--forge-border)"
-          strokeWidth="3"
-        />
-        <circle
-          cx="20" cy="20" r={radius}
-          fill="transparent"
-          stroke={color}
-          strokeWidth="3"
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
-          strokeLinecap="round"
-          className="transition-all duration-1000 ease-out"
-        />
-      </svg>
-      <span className="absolute text-[9px] font-mono font-bold" style={{ color }}>
-        {Math.round(rate)}<span className="text-[7px]">%</span>
-      </span>
-    </div>
-  );
-}
-
 export default function ProblemList() {
   useSEO({ 
     title: 'Problems | CodeArena - Practice Coding Challenges', 
@@ -135,7 +103,7 @@ export default function ProblemList() {
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full bg-[var(--forge-surface)] border-2 border-[var(--forge-border)] text-white font-mono text-base px-16 py-4 rounded-xl outline-none transition-all placeholder:text-[var(--forge-dim)] focus:border-[var(--forge-ember)]/50 focus:bg-[#11161B] shadow-lg"
-            placeholder="Search thousands of algorithms..."
+            placeholder="Search problems..."
           />
         </motion.div>
 
@@ -262,7 +230,6 @@ export default function ProblemList() {
                   </div>
                   <div className="flex items-center gap-6 mt-4 md:mt-0">
                     <div className="w-16 h-6 bg-white/10 rounded"></div>
-                    <div className="w-10 h-10 bg-white/10 rounded-full"></div>
                   </div>
                 </div>
               ))}
@@ -273,11 +240,6 @@ export default function ProblemList() {
                 {paginated.map((problem, idx) => {
                   const diff = capitalize(problem.difficulty);
                   const isSolved = problem.status === 'solved';
-                  const accRate = problem.acceptanceRate || (40 + (problem.title.length * 2) % 40);
-                  
-                  let badgeColor = 'var(--forge-green)';
-                  if (diff === 'Medium') badgeColor = 'var(--forge-yellow)';
-                  if (diff === 'Hard') badgeColor = 'var(--forge-red)';
 
                   return (
                     <motion.div
@@ -320,15 +282,9 @@ export default function ProblemList() {
                         </div>
                       </div>
 
-                      {/* Right Side: Difficulty & Progress */}
+                      {/* Right Side: Difficulty */}
                       <div className="flex items-center gap-6 mt-4 md:mt-0 flex-shrink-0 bg-[#0C1015] md:bg-transparent p-2 md:p-0 rounded-md border border-[var(--forge-border)] md:border-none self-start md:self-auto w-full md:w-auto justify-between md:justify-end pr-2 md:pr-0">
-                         <span className="md:hidden text-[9px] font-mono text-[var(--forge-dim)] uppercase tracking-widest">Stats:</span>
-                         <div className="flex items-center gap-6">
-                           <DifficultyBadge difficulty={diff} className="w-20 justify-center" />
-                           <div className="relative group/tooltip flex items-center justify-center">
-                             <ProgressArc rate={accRate} color={badgeColor} />
-                           </div>
-                         </div>
+                         <DifficultyBadge difficulty={diff} className="w-20 justify-center" />
                       </div>
                     </motion.div>
                   );
@@ -364,7 +320,7 @@ export default function ProblemList() {
                 Prev
               </button>
               <button 
-                onClick={() => setPage(p => Math.max(totalPages, p + 1))} 
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))} 
                 disabled={page === totalPages}
                 className="px-4 py-2 text-xs font-bold font-mono text-[var(--forge-white)] transition-all bg-[var(--forge-panel)] border border-[var(--forge-border)] rounded-md hover:bg-white/5 hover:text-white disabled:opacity-30 uppercase tracking-widest"
               >

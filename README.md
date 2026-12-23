@@ -53,7 +53,7 @@
 
 | Feature | Description |
 |---|---|
-| 🏟️ **Practice Arena** | 1,000+ algorithm problems with difficulty filters, tag search, and pagination |
+| 🏟️ **Practice Arena** | Algorithm problems with difficulty filters, tag search, and pagination |
 | ⚔️ **Real-time Duels** | 1v1 matches with 3 problems, live scoring, ELO rating, and powerups |
 | 🌍 **Multi-language Judge** | C++, Python, Java, Node.js, C, Go, Rust in isolated Docker containers |
 | 📝 **Monaco Editor** | Syntax highlighting, language boilerplates, smooth cursor experience |

@@ -129,7 +129,7 @@ export default function Creator() {
             <span className="w-12 h-[2px] bg-[var(--forge-steel)]"></span>
           </h2>
           <p className="text-lg text-[var(--forge-steel)] leading-loose text-justify font-mono">
-           "I was tired of practicing coding alone. LeetCode felt isolating — there was no thrill, no competition, no real pressure. I wanted to build something that made coding feel like a sport. So I did. CodeArena started as a personal project in February 2025 and grew into a production-grade platform serving real users, with 1,000+ problems, real-time 1v1 battles, ELO ranking, AI-generated problems, and a 3D interactive UI."
+           "I was tired of practicing coding alone. LeetCode felt isolating — there was no thrill, no competition, no real pressure. I wanted to build something that made coding feel like a sport. So I did. CodeArena started as a personal project in February 2025 and grew into a production-grade platform serving real users, with real-time 1v1 battles, ELO ranking, AI-generated problems, and a 3D interactive UI."
           </p>
         </div>
       </motion.section>
@@ -154,7 +154,7 @@ export default function Creator() {
           variants={containerVariants}
         >
           {[
-            { shape: 'cube', title: 'The Arena', desc: '1,000+ algorithm problems integrated directly into a real-time 1v1 duel system for head-to-head competition.' },
+            { shape: 'cube', title: 'The Arena', desc: 'Algorithm problems integrated directly into a real-time 1v1 duel system for head-to-head competition.' },
             { shape: 'octahedron', title: 'ELO System', desc: 'Competitive matchmaking with ELO rating, powerups, and a dynamic global leaderboard.' },
             { shape: 'cone', title: 'Isolated Judge', desc: 'Multi-language code judge for C++, Python, Java, Go, and Rust — executing securely inside isolated Docker sandboxes.' },
             { shape: 'icosahedron', title: 'Real-time Engine', desc: 'Battle event synchronization using Socket.io and high-throughput async submission handling via BullMQ.' },

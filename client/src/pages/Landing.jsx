@@ -7,6 +7,8 @@ import ForgeCard from '../components/ForgeCard.jsx';
 import ForgeButton from '../components/ForgeButton.jsx';
 import { useSEO } from '../hooks/useSEO.js';
 import { useAuthStore } from '../store/useAuthStore.js';
+import { getProblemCount } from '../services/problemService.js';
+import { getLeaderboard } from '../services/leaderboardService.js';
 
 // Typewriter hook
 function useTypewriter(words, typeSpeed = 80, deleteSpeed = 50, delay = 2000) {
@@ -46,13 +48,7 @@ function useTypewriter(words, typeSpeed = 80, deleteSpeed = 50, delay = 2000) {
   return text;
 }
 
-const leaderboard = [
-  { rank: 1, name: 'tourist_X', rating: 3845, badge: '👑' },
-  { rank: 2, name: 'logic_bomb', rating: 3790, badge: '🥈' },
-  { rank: 3, name: 'null_ptr', rating: 3652, badge: '🥉' },
-  { rank: 4, name: 'algo_rythm', rating: 3511, badge: '' },
-  { rank: 5, name: 'heapq_god', rating: 3487, badge: '' },
-];
+const BADGES = ['👑', '🥈', '🥉'];
 
 export default function Landing() {
   useSEO({
@@ -61,6 +57,14 @@ export default function Landing() {
     exact: true
   });
   const { isAuthenticated } = useAuthStore();
+  const [problemCount, setProblemCount] = useState(0);
+  const [leaders, setLeaders] = useState([]);
+
+  // Live figures only: each section stays hidden if its request fails or returns nothing.
+  useEffect(() => {
+    getProblemCount().then(setProblemCount).catch(() => {});
+    getLeaderboard().then((res) => setLeaders((res.data || []).slice(0, 5))).catch(() => {});
+  }, []);
   
   const typeText = useTypewriter([
     "FORGE YOUR SKILLS.",
@@ -73,30 +77,12 @@ export default function Landing() {
     if (window.gsap && window.ScrollTrigger) {
       window.gsap.registerPlugin(window.ScrollTrigger);
       
-      // Stagger stats
-      window.gsap.fromTo('.stat-item', 
-        { opacity: 0, scale: 0.97 }, 
-        { 
-          opacity: 1, scale: 1, duration: 0.6, stagger: 0.1, ease: 'power2.out',
-          scrollTrigger: { trigger: '.stats-strip', start: 'top 90%' }
-        }
-      );
-
       // Stagger Feature Cards
       window.gsap.fromTo('.feature-card', 
         { opacity: 0, y: 30, scale: 0.97 }, 
         { 
           opacity: 1, y: 0, scale: 1, duration: 0.8, stagger: 0.15, ease: 'power3.out',
           scrollTrigger: { trigger: '.features-section', start: 'top 80%' }
-        }
-      );
-
-      // Leaderboard rows
-      window.gsap.fromTo('.lb-row', 
-        { opacity: 0, x: -30 }, 
-        { 
-          opacity: 1, x: 0, duration: 0.5, stagger: 0.1, ease: 'power2.out',
-          scrollTrigger: { trigger: '.lb-section', start: 'top 75%' }
         }
       );
     }
@@ -171,22 +157,11 @@ export default function Landing() {
       </section>
 
       {/* 2. STATS STRIP */}
-      <div className="stats-strip w-full border-y border-[var(--forge-border)] bg-[var(--forge-surface)] py-4 overflow-hidden relative z-10">
-        <div className="max-w-7xl mx-auto px-6 flex flex-wrap justify-between items-center gap-8 text-sm md:text-base tracking-widest font-mono text-[var(--forge-steel)] uppercase">
-          <div className="stat-item flex items-center gap-2">
-            <span className="text-[var(--forge-steel)]">⚔</span> <CountUp end={1247} suffix=" Problems" />
-          </div>
-          <div className="stat-item flex items-center gap-2">
-            <span className="text-[var(--forge-gold)]">🏆</span> <CountUp end={340} suffix=" Active Contests" />
-          </div>
-          <div className="stat-item flex items-center gap-2">
-            <span className="text-[var(--forge-steel)]">👥</span> <CountUp end={8500} suffix="+ Coders" />
-          </div>
-          <div className="stat-item flex items-center gap-2">
-            <span className="text-[var(--forge-ember)] animate-pulse">🔥</span> <CountUp end={24391} suffix=" Submissions Today" />
-          </div>
+      {problemCount > 0 && (
+        <div className="w-full border-y border-[var(--forge-border)] bg-[var(--forge-surface)] py-4 relative z-10 text-center text-sm md:text-base tracking-widest font-mono text-[var(--forge-steel)] uppercase">
+          ⚔ <CountUp end={problemCount} suffix=" Problems" />
         </div>
-      </div>
+      )}
 
       {/* 3. FEATURE CARDS */}
       <section className="features-section py-32 px-6 relative z-10 max-w-7xl mx-auto">
@@ -199,7 +174,7 @@ export default function Landing() {
             <div className="relative z-10">
               <h3 className="font-display font-black text-3xl mb-4 text-[var(--forge-white)] tracking-wide">PRACTICE ARENA</h3>
               <p className="text-[var(--forge-steel)] text-lg max-w-sm mb-6">
-                Solve 1,000+ problems. Filter by tag, difficulty, company. Master the algorithms that forge great engineers.
+                Solve algorithm problems. Filter by tag and difficulty. Master the algorithms that forge great engineers.
               </p>
               <Link to="/problems">
                 <span className="text-[var(--forge-ember)] font-mono font-bold hover:underline">ACCESS ARCHIVES →</span>
@@ -213,12 +188,12 @@ export default function Landing() {
               02
             </div>
             <div className="relative z-10">
-              <h3 className="font-display font-black text-2xl mb-2 text-[var(--forge-white)] tracking-wide">LIVE CONTESTS</h3>
+              <h3 className="font-display font-black text-2xl mb-2 text-[var(--forge-white)] tracking-wide">LIVE DUELS</h3>
               <p className="text-[var(--forge-steel)] text-base mb-4">
-                Real-time ranked competitions. Timer. Leaderboard. Glory.
+                Real-time 1v1 battles. Timer. ELO rating. Glory.
               </p>
-              <Link to="/contests">
-                <span className="text-[var(--forge-gold)] font-mono font-bold hover:underline">VIEW SCHEDULE →</span>
+              <Link to="/duel">
+                <span className="text-[var(--forge-gold)] font-mono font-bold hover:underline">FIND A DUEL →</span>
               </Link>
             </div>
           </ForgeCard>
@@ -242,6 +217,7 @@ export default function Landing() {
       </section>
 
       {/* 4. LEADERBOARD PREVIEW */}
+      {leaders.length > 0 && (
       <section className="lb-section py-24 bg-[var(--forge-surface)] relative z-10 border-y border-[var(--forge-border)]">
         <div className="max-w-4xl mx-auto px-6">
           <div className="flex items-end justify-between mb-10">
@@ -252,25 +228,26 @@ export default function Landing() {
           </div>
           
           <div className="flex flex-col gap-3">
-            {leaderboard.map((u, i) => (
-              <ForgeCard key={i} className={`lb-row flex items-center px-6 py-4 ${i === 0 ? 'border-[var(--forge-gold)] bg-[linear-gradient(90deg,rgba(255,184,0,0.05),transparent)]' : ''}`}>
+            {leaders.map((u, i) => (
+              <ForgeCard key={u.userId} className={`lb-row flex items-center px-6 py-4 ${i === 0 ? 'border-[var(--forge-gold)] bg-[linear-gradient(90deg,rgba(255,184,0,0.05),transparent)]' : ''}`}>
                 <div className="w-12 text-[var(--forge-dim)] font-mono font-bold text-lg text-center">
                   #{u.rank}
                 </div>
                 <div className="w-10 text-xl text-center">
-                  {u.badge}
+                  {BADGES[i]}
                 </div>
                 <div className={`flex-1 font-bold tracking-widest ${i === 0 ? 'text-[var(--forge-gold)]' : 'text-[var(--forge-white)]'}`}>
-                  {u.name}
+                  {u.username}
                 </div>
                 <div className="font-mono text-[var(--forge-steel)] font-bold">
-                  {u.rating.toLocaleString()} <span className="text-[var(--forge-dim)] text-xs">RTG</span>
+                  {u.score.toLocaleString()} <span className="text-[var(--forge-dim)] text-xs">PTS</span>
                 </div>
               </ForgeCard>
             ))}
           </div>
         </div>
       </section>
+      )}
 
       {/* 5. FINAL CTA BANNER */}
       <section className="relative z-10 w-full bg-[#11161B] border-t border-[var(--forge-border)] py-32 overflow-hidden">
