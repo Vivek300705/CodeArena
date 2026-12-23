@@ -1,7 +1,7 @@
 # ──────────────────────────────────────────────────────────────────────────────
 #  Stage 1: deps — install only production dependencies
 # ──────────────────────────────────────────────────────────────────────────────
-FROM node:20-bullseye-slim AS deps
+FROM node:20-bookworm-slim AS deps
 
 WORKDIR /app
 
@@ -11,7 +11,7 @@ RUN npm install --omit=dev
 # ──────────────────────────────────────────────────────────────────────────────
 #  Stage 2: runner — lean production image with compilers
 # ──────────────────────────────────────────────────────────────────────────────
-FROM node:20-bullseye-slim AS runner
+FROM node:20-bookworm-slim AS runner
 
 # Install compilers and tools needed for direct execution
 RUN apt-get update && apt-get install -y \
