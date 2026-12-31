@@ -40,6 +40,10 @@ const router = express.Router();
  *       - in: query
  *         name: limit
  *         schema: { type: integer, default: 10 }
+ *       - in: query
+ *         name: full
+ *         schema: { type: boolean, default: false }
+ *         description: Include each problem's description and examples
  *     responses:
  *       200:
  *         description: Paginated problem list

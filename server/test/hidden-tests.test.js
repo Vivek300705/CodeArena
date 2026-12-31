@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
-import { getProblemById, getProblemBySlug } from "../src/controllers/problem.controller.js";
+import { getProblemById, getProblemBySlug, getProblems } from "../src/controllers/problem.controller.js";
 import { challengeUser } from "../src/controllers/duel.controller.js";
 import duelService from "../src/services/duelService.js";
 
@@ -42,6 +42,13 @@ test("problem endpoints leave out private fields", async (t) => {
     assertPublic(problem);
     assert.ok(problem.boilerplates && problem.description);
   }
+
+  const short = (await call(getProblems, { query: {} })).problems;
+  assertPublic(short);
+  assert.equal(short.description, undefined);
+  const withText = (await call(getProblems, { query: { full: "true" } })).problems;
+  assertPublic(withText);
+  assert.equal(withText.description, "text");
 });
 
 test("creating a duel leaves out private fields", async (t) => {

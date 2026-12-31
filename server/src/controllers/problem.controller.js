@@ -35,7 +35,8 @@ export const createProblem = async (req, res, next) => {
 export const getProblems = async (req, res, next) => {
   try {
     const { difficulty, tags, page = 1, limit = 10 } = req.query;
-    const cacheKey = listKey({ difficulty, tags, page, limit });
+    const full = req.query.full === "true"; // the site build reads every problem's text in one request
+    const cacheKey = listKey({ difficulty, tags, page, limit, full });
 
     const cached = await getCache(cacheKey);
     if (cached) return res.json(cached);
@@ -48,7 +49,7 @@ export const getProblems = async (req, res, next) => {
 
     const [problems, total] = await Promise.all([
       Problem.find(filter)
-        .select("-testcases -boilerplates -driverCode -examples -description")
+        .select(`${PRIVATE_FIELDS} -boilerplates${full ? "" : " -examples -description"}`)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(Number(limit)),
