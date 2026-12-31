@@ -13,7 +13,7 @@ export const sendEmail = async (options) => {
   });
 
   const message = {
-    from: `${process.env.FROM_NAME || "CodeArena"} <${process.env.FROM_EMAIL || "no-reply@codearena.com"}>`,
+    from: `${process.env.FROM_NAME || "CodeArena"} <${process.env.FROM_EMAIL || "no-reply@codearena.sbs"}>`,
     to: options.email,
     subject: options.subject,
     text: options.message,

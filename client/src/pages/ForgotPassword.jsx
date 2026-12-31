@@ -100,7 +100,7 @@ function ForgotForm() {
       setMessage('If that email exists in our system, a reset link has been dispatched.');
     } catch (err) {
       setStatus('error');
-      setMessage(err.response?.data?.message || 'Something went wrong. Try again.');
+      setMessage(err.response?.data?.error || 'Something went wrong. Try again.');
     }
   };
 
@@ -198,7 +198,7 @@ function ResetForm() {
       await authService.resetPassword(token, data.password);
       navigate('/login', { state: { message: 'Password reset successful. Welcome back.' } });
     } catch (err) {
-      setError(err.response?.data?.message || 'Reset failed. The link may have expired.');
+      setError(err.response?.data?.error || 'Reset failed. The link may have expired.');
     }
   };
 

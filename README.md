@@ -400,6 +400,16 @@ REDIS_URL     →  your managed Redis URL
 JWT_SECRET    →  auto-generated secret
 ```
 
+Password reset emails also need an SMTP account. Render's free plan blocks ports 25, 465 and 587, so use a provider that accepts port 2525:
+
+```
+SMTP_HOST      →  your provider's SMTP server
+SMTP_PORT      →  2525
+SMTP_EMAIL     →  SMTP login
+SMTP_PASSWORD  →  SMTP password or key
+FROM_EMAIL     →  a sender address your provider has verified
+```
+
 **Frontend static site:** `npm run build` writes real HTML for every page in `client/public/sitemap.xml`, plus `404.html`. In the dashboard, under Redirects/Rewrites, use only these rewrites. A `/*` or `/problems/*` rule would hide the generated pages and the 404 page. The build also reads every problem from the API, so redeploy the site after adding or editing problems.
 
 | Source | Destination | Action |

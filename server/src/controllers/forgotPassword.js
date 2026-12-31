@@ -2,20 +2,25 @@ import crypto from "crypto";
 import User from "../models/User.model.js";
 import { sendEmail } from "../utils/sendEmail.js";
 
+const CLIENT_URL =
+  process.env.CLIENT_URL ||
+  (process.env.NODE_ENV === "production" ? "https://codearena.sbs" : "http://localhost:5173");
+
 // @desc    Forgot password
 // @route   POST /api/auth/forgotpassword
 // @access  Public
 export const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-    if (!email) {
+    if (!email || typeof email !== "string") {
       return res.status(400).json({ success: false, error: "Please provide an email" });
     }
 
     const user = await User.findOne({ email });
 
     if (!user) {
-      return res.status(404).json({ success: false, error: "No user found with that email" });
+      // Same answer as a sent email, so this form can't be used to look up who has an account.
+      return res.status(200).json({ success: true, data: "Email sent" });
     }
 
     // Generate token
@@ -29,16 +34,14 @@ export const forgotPassword = async (req, res, next) => {
 
     await user.save();
 
-    // Create reset url
-    // Since client might be running on a different port/host in dev
-    const resetUrl = `${req.protocol}://${req.get("host").replace("3000", "5173")}/reset-password/${resetToken}`;
+    const resetUrl = `${CLIENT_URL}/reset-password/${resetToken}`;
 
-    const message = `You are receiving this email because you (or someone else) has requested the reset of a password. Please make a PUT request to: \n\n ${resetUrl}`;
+    const message = `Someone asked to reset the password for your CodeArena account.\n\nOpen this link within 10 minutes to choose a new one:\n\n${resetUrl}\n\nIf this wasn't you, ignore this email and your password stays the same.`;
 
     try {
       await sendEmail({
         email: user.email,
-        subject: "Password reset token",
+        subject: "Reset your CodeArena password",
         message,
       });
 
