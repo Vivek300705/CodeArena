@@ -35,6 +35,8 @@ process.on("unhandledRejection", (err) => {
 });
 
 const app = express();
+// Render adds three hops (Cloudflare, load balancer, local proxy); trusting more would let clients spoof req.ip.
+if (process.env.RENDER) app.set("trust proxy", 3);
 const server = http.createServer(app);
 
 // Initialize Socket.io
