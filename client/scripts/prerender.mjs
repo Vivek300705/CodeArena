@@ -1,9 +1,10 @@
-// Runs after `vite build`. Writes real HTML and Markdown for every page in sitemap.xml,
+// Runs after `vite build`. Writes real HTML and Markdown for every page in sitemap.xml and
+// every problem in the API (which it also adds to the sitemap),
 // a 404.html, and an empty app shell for the pages that only work in the browser.
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { createServer } from 'vite';
+import { createServer, loadEnv } from 'vite';
 
 const SITE = 'https://codearena.sbs';
 const APP_ONLY = ['app', 'dashboard', 'history', 'admin', 'duel', 'forgot-password'];
@@ -25,6 +26,7 @@ function toMarkdown(html) {
     })
     .replace(/<li\b[^>]*>/g, '\n- ')
     .replace(/<br\s*\/?>|<\/?(p|div|section|ul|ol|button|label)\b[^>]*>/g, '\n')
+    .replace(/<\/(span|option)>/g, ' ')
     .replace(/<[^>]+>/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&')
     .replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/^-\n+/gm, '- ').replace(/\n{2,}/g, '\n\n').trim() + '\n';
@@ -32,14 +34,50 @@ function toMarkdown(html) {
 
 const shell = await readFile('dist/index.html', 'utf8');
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
-const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+const pages = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => ({ path: new URL(m[1]).pathname }));
 
-const vite = await createServer({ mode: 'production', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } });
+async function fetchProblems() {
+  const api = loadEnv('production', process.cwd(), 'VITE_').VITE_API_URL || 'http://localhost:8000';
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // The free API sleeps when idle and needs about a minute to wake up.
+      const res = await fetch(`${api}/api/problems?limit=1000&full=true`, { signal: AbortSignal.timeout(90_000) });
+      assert.ok(res.ok, `API answered ${res.status}`);
+      const { problems, total } = await res.json();
+      assert.ok(total > 0 && problems.length === total, `API sent ${problems.length} of ${total} problems`);
+      assert.ok(problems.every((p) => p.title && p.description), 'API sent problems without a description');
+      return problems;
+    } catch (error) {
+      // On Render a failed build keeps the current site up, which beats publishing without the problem pages.
+      if (process.env.RENDER && attempt === 3) throw error;
+      if (!process.env.RENDER) {
+        console.warn(`Skipping problem pages: ${error.message}`);
+        return [];
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10_000));
+    }
+  }
+}
+
+const problems = await fetchProblems();
+if (problems.length) {
+  pages.find((p) => p.path === '/problems').state = { problems };
+  pages.push(...problems.map((problem) => ({ path: `/problems/${problem._id}`, state: { problem } })));
+  const urls = problems.map((p) => `  <url>\n    <loc>${SITE}/problems/${p._id}</loc>\n${p.updatedAt ? `    <lastmod>${p.updatedAt.slice(0, 10)}</lastmod>\n` : ''}  </url>\n`);
+  await write('sitemap.xml', sitemap.replace('</urlset>', () => `${urls.join('')}</urlset>`));
+}
+
+const vite = await createServer({
+  mode: 'production',
+  appType: 'custom',
+  server: { middlewareMode: true, hmr: false, ws: false },
+  ssr: { noExternal: [/^@monaco-editor\//] }, // Node would load its CommonJS build, which breaks the default import
+});
 try {
   const { render } = await vite.ssrLoadModule('/src/entry-server.jsx');
 
-  const buildPage = (path, head = '') => {
-    const { html, seo } = render(path);
+  const buildPage = (path, head = '', state) => {
+    const { html, seo } = render(path, state);
     assert.equal(html.match(/<h1\b/g)?.length, 1, `${path} must have exactly one h1`);
     const title = escapeHtml(seo.title);
     const description = escapeHtml(seo.description);
@@ -55,14 +93,14 @@ try {
   };
 
   const index = [];
-  for (const path of paths) {
+  for (const { path, state } of pages) {
     const name = path === '/' ? 'index' : path.slice(1);
     const { page, seo, markdown } = buildPage(path, `
     <link rel="canonical" href="${SITE}${path}" />
-    <link rel="alternate" type="text/markdown" href="${SITE}/${name}.md" />`);
+    <link rel="alternate" type="text/markdown" href="${SITE}/${name}.md" />`, state);
     await write(path === '/' ? 'index.html' : `${name}/index.html`, page);
     await write(`${name}.md`, markdown);
-    index.push(`- [${seo.title}](${SITE}/${name}.md): ${seo.description}`);
+    index.push(`- [${seo.title}](${SITE}/${name}.md): ${seo.description.replace(/\s+/g, ' ')}`);
   }
 
   await write('404.html', buildPage('/page-not-found').page);
@@ -72,7 +110,7 @@ try {
   const appShell = shell.replace(/\s*<link rel="canonical"[^>]*>/, '');
   for (const name of APP_ONLY) await write(name === 'app' ? 'app.html' : `${name}/index.html`, appShell);
 
-  console.log(`Prerendered ${paths.length} pages, 404.html and ${APP_ONLY.length} app shells`);
+  console.log(`Prerendered ${pages.length} pages (${problems.length} problems), 404.html and ${APP_ONLY.length} app shells`);
 } finally {
   await vite.close();
 }

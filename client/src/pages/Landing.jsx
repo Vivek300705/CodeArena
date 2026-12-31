@@ -208,7 +208,7 @@ export default function Landing() {
               <p className="text-[var(--forge-steel)] text-base mb-4">
                 Multi-language editor. C++, Python, Java. Fast execution.
               </p>
-              <Link to="/problems/1">
+              <Link to="/problems">
                 <span className="text-[var(--forge-steel)] font-mono font-bold hover:underline">TRY EDITOR →</span>
               </Link>
             </div>

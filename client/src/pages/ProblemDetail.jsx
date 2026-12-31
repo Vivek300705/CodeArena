@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSEO } from '../hooks/useSEO.js';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -42,10 +42,11 @@ const VERDICT_STYLE = {
 
 export default function ProblemDetail() {
   const { id } = useParams();
+  const { state } = useLocation(); // the problem is passed in only while prerendering
   const { setProblem: setCtxProblem, setCode: setCtxCode, setLanguage: setCtxLanguage, clearContext } = useProblemContextStore();
 
-  const [problem, setProblem] = useState(null);
-  const [problemLoading, setProblemLoading] = useState(true);
+  const [problem, setProblem] = useState(state?.problem ?? null);
+  const [problemLoading, setProblemLoading] = useState(!state?.problem);
   const [problemError, setProblemError] = useState(null);
   
   const [activeTab, setActiveTab] = useState('description');

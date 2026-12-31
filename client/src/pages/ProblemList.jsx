@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSEO } from '../hooks/useSEO.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { getProblems } from '../services/problemService.js';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
 import { Search } from 'lucide-react';
@@ -16,15 +16,15 @@ export default function ProblemList() {
     description: 'Solve coding problems and challenges on CodeArena. Practice DSA, algorithms, and competitive programming.',
     exact: true
   });
-  const navigate = useNavigate();
+  const { state } = useLocation(); // problems are passed in only while prerendering
 
   const [search, setSearch] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedTags, setSelectedTags] = useState([]);
   
-  const [problems, setProblems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [problems, setProblems] = useState(state?.problems ?? []);
+  const [loading, setLoading] = useState(!state?.problems);
   const [error, setError] = useState(null);
   const [page, setPage] = useState(1);
 
@@ -249,7 +249,6 @@ export default function ProblemList() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.98 }}
                       transition={{ duration: 0.2, delay: Math.min(idx * 0.02, 0.1) }}
-                      onClick={() => navigate(`/problems/${problem._id}`)}
                       className="group relative bg-[var(--forge-panel)] border border-[var(--forge-border)] py-4 px-5 md:px-6 flex flex-col md:flex-row md:items-center justify-between cursor-pointer overflow-hidden rounded-lg transition-all duration-200 hover:bg-[#181F26] hover:border-[var(--forge-steel)]/40 hover:shadow-lg"
                     >
                       <div className={`absolute left-0 top-0 bottom-0 w-[4px] transition-all duration-300 rounded-l-lg ${isSolved ? 'bg-[var(--forge-green)]' : 'bg-transparent group-hover:bg-[var(--forge-ember)]'}`} />
@@ -264,7 +263,10 @@ export default function ProblemList() {
                         <div className="flex flex-col justify-center min-w-0 gap-1.5">
                           <div className="flex items-center gap-3">
                             <h3 className="font-bold text-base md:text-lg text-white truncate transition-colors group-hover:text-blue-200">
-                              {problem.title}
+                              {/* after:inset-0 stretches the link over the whole row */}
+                              <Link to={`/problems/${problem._id}`} className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--forge-ember)]">
+                                {problem.title}
+                              </Link>
                             </h3>
                             {isSolved && (
                               <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-[var(--forge-green)] text-black">
