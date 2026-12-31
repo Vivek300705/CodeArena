@@ -1,10 +1,12 @@
-import { RouterProvider } from 'react-router-dom';
-import { router } from './routes';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { routes } from './routes';
 import { Toaster } from 'react-hot-toast';
 import { useSocket } from './hooks/useSocket.js';
 import Chatbot from './components/Chatbot';
 import SessionModal from './components/SessionModal.jsx';
 import { useAuthStore } from './store/useAuthStore.js';
+
+const router = createBrowserRouter(routes);
 
 function App() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);

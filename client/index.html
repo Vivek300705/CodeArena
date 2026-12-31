@@ -27,6 +27,44 @@
     <meta property="twitter:description" content="Level up your coding skills with CodeArena. Practice algorithm problems or challenge other developers to real-time coding duels." />
     <meta property="twitter:image" content="/og-image.png" />
 
+    <!-- Business details for search engines -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://codearena.sbs/#organization",
+            "name": "CodeArena",
+            "url": "https://codearena.sbs/",
+            "logo": "https://codearena.sbs/favicon.svg",
+            "description": "A platform for real-time 1v1 coding battles and algorithm practice.",
+            "email": "hello@codearena.sbs",
+            "founder": {
+              "@type": "Person",
+              "name": "Vivek Kumar Sulaniya",
+              "url": "https://codearena.sbs/creator"
+            },
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer support",
+              "email": "support@codearena.sbs"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://codearena.sbs/#website",
+            "name": "CodeArena",
+            "url": "https://codearena.sbs/",
+            "publisher": { "@id": "https://codearena.sbs/#organization" }
+          }
+        ]
+      }
+    </script>
+
+    <!-- Entrance animations start at opacity 0; show the prerendered text when scripts are off -->
+    <noscript><style>#root [style*="opacity:0"] { opacity: 1 !important; transform: none !important; }</style></noscript>
+
     <!-- Three.js & GSAP -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>

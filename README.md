@@ -400,6 +400,14 @@ REDIS_URL     →  your managed Redis URL
 JWT_SECRET    →  auto-generated secret
 ```
 
+**Frontend static site:** `npm run build` writes real HTML for every page in `client/public/sitemap.xml`, plus `404.html`. In the dashboard, under Redirects/Rewrites, use only these rewrites. A `/*` rule would hide the 404 page.
+
+| Source | Destination | Action |
+|---|---|---|
+| `/problems/*` | `/app.html` | Rewrite |
+| `/duel/*` | `/app.html` | Rewrite |
+| `/reset-password/*` | `/app.html` | Rewrite |
+
 > ⚠️ **Important:** Set `USE_DOCKER=false` on Render — Docker-in-Docker is not supported. The worker runs in sandbox mode.
 
 ---

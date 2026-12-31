@@ -9,10 +9,14 @@ import { useEffect } from 'react';
  * @param {boolean} param0.exact - If true, uses exact title. Otherwise, appends ' | CodeArena'
  */
 export function useSEO({ title, description, exact = false }) {
+  const defaultTitle = 'CodeArena | Real-time Coding Battles & Practice';
+  const finalTitle = title ? (exact ? title : `${title} | CodeArena`) : defaultTitle;
+
+  // Effects don't run while prerendering, so hand the tags to scripts/prerender.mjs here.
+  // eslint-disable-next-line react-hooks/immutability -- build-time only, removed from the browser bundle
+  if (import.meta.env.SSR) globalThis.__pageSEO = { title: finalTitle, description };
+
   useEffect(() => {
-    const defaultTitle = 'CodeArena | Real-time Coding Battles & Practice';
-    const finalTitle = title ? (exact ? title : `${title} | CodeArena`) : defaultTitle;
-    
     document.title = finalTitle;
     
     // Update generic meta tags
@@ -50,5 +54,5 @@ export function useSEO({ title, description, exact = false }) {
     return () => {
       // Optional: don't necessarily reset on unmount to prevent flickering during fast navigation
     };
-  }, [title, description, exact]);
+  }, [finalTitle, description]);
 }

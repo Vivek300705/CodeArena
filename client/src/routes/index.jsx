@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { useSEO } from '../hooks/useSEO.js';
 import MainLayout from '../layouts/MainLayout.jsx';
 import Landing from '../pages/Landing.jsx';
 import Login from '../pages/Login.jsx';
@@ -22,9 +22,10 @@ import Contact from '../pages/Contact.jsx';
 import ForgotPassword from '../pages/ForgotPassword.jsx';
 
 function NotFound() {
+  useSEO({ title: 'Page not found', description: "This page doesn't exist." });
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
-      <h1 className="text-6xl font-black text-zinc-700 mb-4">404</h1>
+      <h1 className="text-6xl font-black text-zinc-700 mb-4">404: Page not found</h1>
       <p className="text-xl text-zinc-400 mb-8">This page doesn't exist.</p>
       <a href="/" className="px-6 py-3 bg-primary hover:bg-primary-hover text-white rounded-xl font-bold transition-colors">
         Go Home
@@ -33,7 +34,7 @@ function NotFound() {
   );
 }
 
-export const router = createBrowserRouter([
+export const routes = [
   {
     path: '/',
     element: <MainLayout />,
@@ -77,4 +78,4 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFound /> },
     ],
   },
-]);
+];
