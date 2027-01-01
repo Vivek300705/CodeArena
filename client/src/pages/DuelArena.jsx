@@ -128,7 +128,7 @@ export default function DuelArena() {
 
   useEffect(() => {
     if (!userId) return;
-    const socket = socketService.connect(userId);
+    const socket = socketService.connect();
 
     // Runs on every (re)connect: the server forgets rooms, and events may have been missed.
     const join = () => {

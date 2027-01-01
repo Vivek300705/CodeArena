@@ -33,7 +33,7 @@ export function useSocket(onVerdictUpdate) {
     }
 
     // Connect (or reuse existing connected socket)
-    socketService.connect(userId);
+    socketService.connect();
 
     // Subscribe to live verdict updates
     socketService.onSubmissionUpdate(stableCallback);

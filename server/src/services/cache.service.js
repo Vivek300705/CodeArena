@@ -50,7 +50,7 @@ export const deleteCache = async (key) => {
  */
 export const deleteCacheByPattern = async (pattern) => {
   try {
-    let cursor = 0;
+    let cursor = "0"; // Redis cursors are strings
     do {
       const reply = await redisClient.scan(cursor, {
         MATCH: pattern,
@@ -61,7 +61,7 @@ export const deleteCacheByPattern = async (pattern) => {
         await redisClient.del(reply.keys);
         logger.debug({ pattern, keys: reply.keys }, "Cache DELETE by pattern");
       }
-    } while (cursor !== 0);
+    } while (cursor !== "0");
   } catch (err) {
     logger.error({ err: err.message, pattern }, "Cache DELETE pattern error");
   }

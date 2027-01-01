@@ -1,4 +1,5 @@
 import { Server } from "socket.io";
+import jwt from "jsonwebtoken";
 import logger from "../config/logger.js";
 import { createRedisClient } from "../config/redis.js";
 import matchEngine from "../services/matchEngine.js";
@@ -121,7 +122,14 @@ export const initSocket = (server) => {
 
   // 2. Handle Client Connections
   io.on("connection", (socket) => {
-    const userId = socket.handshake.query.userId;
+    // User ids are public, so only a signed token proves whose results to send. An expired one
+    // still proves it, and lets a long duel reconnect.
+    let userId;
+    try {
+      userId = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET, { ignoreExpiration: true }).userId;
+    } catch {
+      // Guests connect without a room of their own.
+    }
 
     console.log("✅ Socket connected:", socket.id);
 
