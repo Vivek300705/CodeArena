@@ -7,7 +7,7 @@ import RefreshToken from "../models/RefreshToken.js";
 
 export const registerUser = async (req, res, next) => {
   try {
-    const { username, email, role, password } = req.body;
+    const { username, email, password } = req.body;
 
     logger.info("Register request received");
 
@@ -35,13 +35,12 @@ export const registerUser = async (req, res, next) => {
     }
 
     const passwordHash = await hashPassword(password);
-    const userRole = role === "admin" ? "admin" : "contestant";
 
     const user = await User.create({
       username: username.trim(),
       email: email.toLowerCase(),
       passwordHash,
-      role: userRole,
+      role: "contestant", // never from the request: anyone can call this route
     });
 
     logger.info({ userId: user._id, email }, "User registered successfully");
