@@ -220,7 +220,7 @@ export default function Landing() {
       {leaders.length > 0 && (
       <section className="lb-section py-24 bg-[var(--forge-surface)] relative z-10 border-y border-[var(--forge-border)]">
         <div className="max-w-4xl mx-auto px-6">
-          <div className="flex items-end justify-between mb-10">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
             <h2 className="font-display font-black text-3xl text-[var(--forge-white)] tracking-wide">TOP COMBATANTS</h2>
             <Link to="/leaderboard" className="text-[var(--forge-ember)] font-mono text-sm hover:underline drop-shadow-[0_0_8px_var(--forge-glow)]">
               [ SEE FULL LEADERBOARD → ]

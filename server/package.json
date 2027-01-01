@@ -49,5 +49,8 @@
     "nodemon": "^3.1.14",
     "prettier": "^3.8.1",
     "socket.io-client": "^4.8.3"
+  },
+  "overrides": {
+    "glob": "^15.0.21"
   }
 }
