@@ -68,6 +68,15 @@ export const createProblem = async (problemData) => {
 };
 
 /**
+ * ADMIN: Fetch a problem with its hidden tests
+ * GET /api/problems/:id/full
+ */
+export const getFullProblem = async (id) => {
+  const res = await api.get(`/api/problems/${id}/full`);
+  return res.data;
+};
+
+/**
  * ADMIN: Update an existing problem
  * PUT /api/problems/:id
  */

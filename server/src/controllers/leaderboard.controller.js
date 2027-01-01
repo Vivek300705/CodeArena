@@ -20,10 +20,10 @@ export const getLeaderboardHandler = async (req, res, next) => {
     // Try cache first
     const cached = await getCache(LEADERBOARD_CACHE_KEY);
     if (cached) {
-      return res.json({ success: true, cached: true, data: cached });
+      return res.json({ success: true, cached: true, data: cached.slice(0, topN) });
     }
 
-    const rawData = await getLeaderboard(topN);
+    const rawData = await getLeaderboard(100); // the cache is shared, so it holds the longest list
 
     // Fetch usernames for the userIds from MongoDB
     const userIds = rawData.map(entry => entry.userId);
@@ -45,7 +45,7 @@ export const getLeaderboardHandler = async (req, res, next) => {
     await setCache(LEADERBOARD_CACHE_KEY, data, LEADERBOARD_CACHE_TTL);
 
     logger.info({ count: data.length }, "Leaderboard fetched from Redis");
-    res.json({ success: true, cached: false, data });
+    res.json({ success: true, cached: false, data: data.slice(0, topN) });
   } catch (error) {
     next(error);
   }

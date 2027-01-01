@@ -108,7 +108,7 @@ export default function Register() {
       setSuccessFlash(true);
       setTimeout(() => {
         if (response.accessToken) {
-          login(response.data || response.user, response.accessToken);
+          login(response.data || response.user, response.accessToken, response.refreshToken);
           navigate('/dashboard');
         } else {
           navigate('/login');
@@ -119,15 +119,7 @@ export default function Register() {
       setShake(true);
       setTimeout(() => setShake(false), 300);
       
-      if (!err.response) {
-        setSuccessFlash(true);
-        setTimeout(() => {
-           login({ id: 1, name: data.username, email: data.email }, 'mock-jwt-token');
-           navigate('/dashboard');
-        }, 1000);
-        return;
-      }
-      setError(err.response?.data?.message || 'Registration failed. Identity compromised.');
+      setError(err.response ? err.response.data?.message || 'Registration failed. Identity compromised.' : "Can't reach the server. It may be waking up, so please try again in a minute.");
     }
   };
 
@@ -138,7 +130,7 @@ export default function Register() {
       const result = await signInWithPopup(auth, provider);
       const idToken = await result.user.getIdToken();
       const response = await authService.socialLogin(idToken);
-      login(response.user, response.accessToken);
+      login(response.user, response.accessToken, response.refreshToken);
       navigate('/dashboard');
     } catch (err) {
       setShake(true);

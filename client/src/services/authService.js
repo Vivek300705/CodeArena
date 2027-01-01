@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { useAuthStore } from '../store/useAuthStore.js';
 
 export const authService = {
   login: async (credentials) => {
@@ -7,7 +8,7 @@ export const authService = {
   },
   checkUsername: async (username) => {
     try {
-      const response = await api.get(`/auth/check-username?username=${username}`);
+      const response = await api.get(`/auth/check-username?username=${encodeURIComponent(username)}`);
       return response.data;
     } catch(e) {
       if(e.response && e.response.status === 404) return { available: true }; // Fallback
@@ -34,8 +35,10 @@ export const authService = {
     const response = await api.put(`/auth/resetpassword/${token}`, { password });
     return response.data;
   },
-  logout: async () => {
-    const response = await api.post('/auth/logout');
-    return response.data;
+  logout: () => {
+    const { refreshToken, logout } = useAuthStore.getState();
+    logout();
+    // Leaving must work offline too; an unrevoked token still expires within 7 days.
+    if (refreshToken) api.post('/auth/logout', { refreshToken }).catch(() => {});
   }
 };

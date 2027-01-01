@@ -13,6 +13,9 @@ import { AppError } from "../utils/AppError.js";
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+    // Refresh tokens carry no role and must not work as access tokens.
+    if (!decoded.role) return next(new AppError("Unauthorized: Invalid token", 401));
+
     req.user = decoded;
     next();
 }catch(error){

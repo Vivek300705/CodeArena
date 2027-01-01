@@ -22,7 +22,8 @@ export const loginUser = async (req, res, next) => {
       return next(new AppError("Invalid credentials", 401));
     }
 
-    const isMatch = await comparePassword(password, user.passwordHash);
+    // Accounts made with Google or GitHub have no password.
+    const isMatch = Boolean(user.passwordHash) && (await comparePassword(password, user.passwordHash));
 
     if (!isMatch) {
       logger.warn({ email }, "Login failed: incorrect password");

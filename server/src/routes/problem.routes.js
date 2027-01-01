@@ -3,6 +3,7 @@ import {
   createProblem,
   getProblems,
   getProblemById,
+  getFullProblem,
   updateProblem,
   deleteProblem,
   getProblemBySlug,
@@ -106,6 +107,7 @@ router.get("/problems/slug/:slug", getProblemBySlug);
  *             schema: { $ref: '#/components/schemas/Error' }
  */
 router.get("/problems/:id", getProblemById);
+router.get("/problems/:id/full", auth, adminOnly, getFullProblem);
 
 /**
  * @swagger

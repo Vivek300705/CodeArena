@@ -57,18 +57,13 @@ export default function Login() {
       setError('');
       setShake(false);
       const response = await authService.login(data);
-      login(response.user, response.accessToken);
+      login(response.user, response.accessToken, response.refreshToken);
       navigate('/dashboard');
     } catch (err) {
       setShake(true);
       setTimeout(() => setShake(false), 300); // 300ms shake duration
       
-      if (!err.response) {
-        login({ id: 1, name: 'Test User', email: data.email }, 'mock-jwt-token');
-        navigate('/dashboard');
-        return;
-      }
-      setError(err.response?.data?.message || 'Authentication failed. Access denied.');
+      setError(err.response ? err.response.data?.message || 'Authentication failed. Access denied.' : "Can't reach the server. It may be waking up, so please try again in a minute.");
     }
   };
 
@@ -79,7 +74,7 @@ export default function Login() {
       const result = await signInWithPopup(auth, provider);
       const idToken = await result.user.getIdToken();
       const response = await authService.socialLogin(idToken);
-      login(response.user, response.accessToken);
+      login(response.user, response.accessToken, response.refreshToken);
       navigate('/dashboard');
     } catch (err) {
       setShake(true);

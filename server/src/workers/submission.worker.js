@@ -9,6 +9,7 @@ import Submission from "../models/submission.model.js";
 import Problem from "../models/Problem.model.js";
 import logger from "../config/logger.js";
 import { executeCode } from "./executor.js";
+import { sameOutput } from "../utils/judge.js";
 
 import dotenv from "dotenv";
 import connectDB from "../config/db_config.js";
@@ -20,9 +21,6 @@ console.log("--> WORKER: All Modules Loaded");
 dotenv.config();
 
 console.log("--> WORKER: calling connectDB()");
-connectDB();
-console.log("--> WORKER: connectDB() called");
-
 connectDB();
 console.log("--> WORKER: connectDB() called");
 
@@ -183,9 +181,7 @@ async function boot() {
         if (submission.language === "cpp" && driverEntry) {
           const cppHeader =
             "#include <bits/stdc++.h>\nusing namespace std;\n\n";
-          if (!finalCode.includes("#include")) {
-            finalCode = cppHeader + finalCode;
-          }
+          finalCode = cppHeader + finalCode; // also when the player adds their own includes
         }
 
         const batchSize = process.env.USE_DOCKER === "false" ? 1 : 5; // direct runs are one at a time
@@ -218,7 +214,7 @@ async function boot() {
               if (stderr.trim()) {
                 return { verdict: "Runtime Error", error: stderr.trim().substring(0, 1000), time: runtime };
               }
-              if (stdout.trim() !== tc.output.trim()) {
+              if (!sameOutput(stdout, tc.output)) {
                 return { verdict: "Wrong Answer", error: null, time: runtime };
               }
               return { verdict: "Accepted", error: null, time: runtime };

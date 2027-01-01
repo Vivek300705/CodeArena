@@ -11,6 +11,8 @@ export default function SessionModal() {
 
   const handleClose = () => {
     setSessionExpired(false);
+    // This modal sits outside the router, and guests can be on any public page.
+    if (window.location.pathname !== '/login') window.location.assign('/login');
   };
 
   return (

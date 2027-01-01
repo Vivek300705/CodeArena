@@ -3,7 +3,7 @@ import logger from "../config/logger.js";
 import { deleteCache } from "./cache.service.js";
 
 const LEADERBOARD_KEY = "leaderboard:global";
-const LEADERBOARD_CACHE_KEY = "leaderboard:top50";
+const LEADERBOARD_CACHE_KEY = "leaderboard:top100";
 const LEADERBOARD_CACHE_TTL = 60; // seconds
 
 /**

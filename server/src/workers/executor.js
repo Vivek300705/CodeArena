@@ -130,6 +130,8 @@ const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeoutMs }
       throw Object.assign(err, { code: 1 });
     }
   }
+  // Without this, Node applies our own package.json ("type": "module") and every `require` fails.
+  if (fileName.endsWith(".js")) fs.writeFileSync(path.join(tcDir, "package.json"), "{}");
   own(buildDir);
   own(tcDir);
 

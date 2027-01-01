@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { getProblems, deleteProblem } from '../services/problemService.js';
+import { getFullProblem, getProblems, deleteProblem } from '../services/problemService.js';
 import { Plus, Edit2, Trash2, Search } from 'lucide-react';
 import ProblemEditor from '../components/ProblemEditor.jsx';
 import toast from 'react-hot-toast';
@@ -60,9 +60,14 @@ export default function AdminDashboard() {
     setIsEditorOpen(true);
   };
 
-  const openEditModal = (problem) => {
-    setEditingProblem(problem);
-    setIsEditorOpen(true);
+  const openEditModal = async (problem) => {
+    try {
+      // The list leaves out tests and code, and saving from it would erase them.
+      setEditingProblem(await getFullProblem(problem._id));
+      setIsEditorOpen(true);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to open problem');
+    }
   };
 
   const handleEditorClose = (wasSaved) => {

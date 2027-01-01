@@ -5,6 +5,8 @@ import { refreshAccessToken } from "../controllers/refreshToken.js";
 import { logoutUser } from "../controllers/logoutUser.js";
 import { socialLogin } from "../controllers/socialLogin.js";
 import auth from "../middleware/auth.js";
+import authRateLimit from "../middleware/authRateLimit.js";
+import { escapeRegExp } from "../utils/escapeRegExp.js";
 import { validate } from "../middleware/validate.js";
 import {
   registerSchema,
@@ -25,7 +27,7 @@ router.get("/check-username", async (req, res, next) => {
       return res.json({ available: false });
     }
     const existing = await User.findOne({
-      username: { $regex: new RegExp(`^${username.trim()}$`, "i") },
+      username: { $regex: new RegExp(`^${escapeRegExp(username.trim())}$`, "i") },
     });
     return res.json({ available: !existing });
   } catch (error) {
@@ -35,13 +37,13 @@ router.get("/check-username", async (req, res, next) => {
 
 router.post("/register", validate(registerSchema), registerUser);
 
-router.post("/login", validate(loginSchema), loginUser);
+router.post("/login", authRateLimit, validate(loginSchema), loginUser);
 
 router.post("/social-login", socialLogin);
 
 router.post("/forgotpassword", forgotPassword);
 
-router.put("/resetpassword/:token", resetPassword);
+router.put("/resetpassword/:token", authRateLimit, resetPassword);
 
 router.post("/refresh", validate(refreshTokenSchema), refreshAccessToken);
 

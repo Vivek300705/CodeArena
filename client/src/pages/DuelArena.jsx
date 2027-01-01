@@ -12,6 +12,7 @@ import { useSocket } from '../hooks/useSocket.js';
 import { socketService } from '../services/socketService.js';
 import { useAuthStore } from '../store/useAuthStore.js';
 import ForgeButton from '../components/ForgeButton.jsx';
+import { judgedLanguages, starterCode } from '../utils/languages.js';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
 import toast from 'react-hot-toast';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
@@ -72,18 +73,18 @@ export default function DuelArena() {
   const [endsAt, setEndsAt] = useState(null);
 
   // Editor State
-  const [language, setLanguage] = useState('javascript');
+  const [chosenLanguage, setLanguage] = useState('javascript');
   const [codes, setCodes] = useState({});
 
   const activeProblem = duelData?.problems[activeProblemIndex]?.problem;
+  const languages = judgedLanguages(LANGUAGES, activeProblem);
+  const language = (languages.find(l => l.id === chosenLanguage) ?? languages[0]).id;
   const codeKey = `${activeProblem?._id}:${language}`;
   const currentCode = codes[codeKey] ?? "";
 
   useEffect(() => {
     if (activeProblem && codes[codeKey] === undefined) {
-      const langMatch = language === 'javascript' ? 'node' : language;
-      const bp = activeProblem.boilerplates?.find(b => b.language === langMatch || b.language === language);
-      setCodes(prev => ({ ...prev, [codeKey]: bp ? bp.code : DEFAULT_CODE[language] }));
+      setCodes(prev => ({ ...prev, [codeKey]: starterCode(activeProblem, language) ?? DEFAULT_CODE[language] }));
     }
   }, [activeProblem, language, codes, codeKey]);
 
@@ -390,7 +391,7 @@ export default function DuelArena() {
               onChange={handleLanguageChange}
               className="bg-transparent text-sm font-bold font-mono outline-none text-[var(--forge-white)] cursor-pointer py-1 border-b-2 border-transparent focus:border-[var(--forge-ember)] transition-colors"
             >
-              {LANGUAGES.map(lang => (
+              {languages.map(lang => (
                 <option key={lang.id} value={lang.id} className="bg-[#11161B] text-white py-2">{lang.name}</option>
               ))}
             </select>

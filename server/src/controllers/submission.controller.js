@@ -97,10 +97,10 @@ export const getSubmissions = async (req, res, next) => {
  */
 export const getSubmissionById = async (req, res, next) => {
   try {
-    const submission = await Submission.findById(req.params.id).populate(
-      "problemId",
-      "title",
-    );
+    const submission = await Submission.findOne({
+      _id: req.params.id,
+      userId: req.user.userId,
+    }).populate("problemId", "title");
 
     if (!submission) {
       return res.status(404).json({

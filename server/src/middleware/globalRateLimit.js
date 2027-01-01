@@ -29,7 +29,7 @@ function getRedisLimiter() {
       standardHeaders: true,
       legacyHeaders: false,
       passOnStoreError: true, // Never allow Redis store errors to crash or hang requests
-      validate: { creations: false },
+      validate: { creationStack: false },
       message: {
         success: false,
         message: "Too many requests from this IP. Please try again after 15 minutes.",

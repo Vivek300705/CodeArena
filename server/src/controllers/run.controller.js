@@ -4,6 +4,7 @@ import crypto from "crypto";
 import Problem from "../models/Problem.model.js";
 import logger from "../config/logger.js";
 import { executeCode } from "../workers/executor.js";
+import { sameOutput } from "../utils/judge.js";
 
 /**
  * @desc    Run code against visible example test cases (synchronous response)
@@ -59,9 +60,7 @@ export const runCode = async (req, res, next) => {
 
     if (language === "cpp" && driverEntry) {
       const cppHeader = "#include <bits/stdc++.h>\nusing namespace std;\n\n";
-      if (!finalCode.includes("#include")) {
-        finalCode = cppHeader + finalCode;
-      }
+      finalCode = cppHeader + finalCode; // also when the player adds their own includes
     }
 
     const results = [];
@@ -101,8 +100,7 @@ export const runCode = async (req, res, next) => {
           });
         } else {
           const actual = stdout.trim();
-          const expected = (ex.output || "").trim();
-          const passed = actual === expected;
+          const passed = sameOutput(actual, ex.output);
           results.push({
             testcase: i + 1,
             input: ex.input,

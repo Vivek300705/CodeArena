@@ -11,6 +11,7 @@ import { getProblemById, submitCode, getSubmissionById, runCode } from '../servi
 import { useSocket } from '../hooks/useSocket.js';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
 import ForgeButton from '../components/ForgeButton.jsx';
+import { judgedLanguages, starterCode } from '../utils/languages.js';
 import { useProblemContextStore } from '../store/useProblemContextStore.js';
 
 const LANGUAGES = [
@@ -74,10 +75,9 @@ export default function ProblemDetail() {
     getProblemById(id)
       .then((data) => {
         setProblem(data);
-        if (data && data.boilerplates && data.boilerplates.length > 0) {
-          const bp = data.boilerplates.find(b => b.language === 'javascript' || b.language === 'node');
-          if (bp) setCode(bp.code);
-        }
+        const lang = judgedLanguages(LANGUAGES, data)[0].id;
+        setLanguage(lang);
+        setCode(starterCode(data, lang) ?? DEFAULT_CODE[lang]);
       })
       .catch((err) => setProblemError(err.response?.data?.message || 'Failed to load transmission.'))
       .finally(() => setProblemLoading(false));
@@ -147,15 +147,7 @@ export default function ProblemDetail() {
   const handleLanguageChange = (e) => {
     const lang = e.target.value;
     setLanguage(lang);
-    if (problem && problem.boilerplates && problem.boilerplates.length > 0) {
-      const mappedLang = lang === 'javascript' ? 'node' : lang;
-      const bp = problem.boilerplates.find(b => b.language === mappedLang || b.language === lang);
-      if (bp) {
-        setCode(bp.code);
-        return;
-      }
-    }
-    setCode(DEFAULT_CODE[lang]);
+    setCode(starterCode(problem, lang) ?? DEFAULT_CODE[lang]);
   };
 
   const handleSubmit = async () => {
@@ -411,7 +403,7 @@ export default function ProblemDetail() {
               onChange={handleLanguageChange}
               className="bg-transparent text-sm font-bold font-mono outline-none text-[var(--forge-white)] cursor-pointer py-1 border-b-2 border-transparent focus:border-[var(--forge-ember)] transition-colors"
             >
-              {LANGUAGES.map(lang => (
+              {judgedLanguages(LANGUAGES, problem).map(lang => (
                 <option key={lang.id} value={lang.id} className="bg-[#11161B] text-white py-2">{lang.name}</option>
               ))}
             </select>

@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { authService } from '../services/authService.js';
 import { useAuthStore } from '../store/useAuthStore.js';
 import { LogOut, Menu, X, Swords, ChevronRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -15,7 +16,6 @@ const navLinks = [
 export default function Navbar() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -114,7 +114,7 @@ export default function Navbar() {
                 <span>{user?.name || user?.username || 'PROFILE'}</span>
               </Link>
               <button
-                onClick={logout}
+                onClick={authService.logout}
                 className="p-1.5 text-[var(--forge-dim)] hover:text-[var(--forge-red)] transition-all duration-200"
                 title="Logout"
               >
@@ -231,7 +231,7 @@ export default function Navbar() {
               <div className="p-4 border-t border-[var(--forge-border)]">
                 {isAuthenticated ? (
                   <button
-                    onClick={() => { logout(); setIsMobileMenuOpen(false); }}
+                    onClick={() => { authService.logout(); setIsMobileMenuOpen(false); }}
                     className="w-full flex items-center justify-center gap-2 px-4 py-3 text-[var(--forge-red)] border border-[var(--forge-red)] hover:bg-[var(--forge-red)] hover:text-white font-bold text-sm transition-all uppercase tracking-widest"
                   >
                     <LogOut className="w-4 h-4" /> Logout

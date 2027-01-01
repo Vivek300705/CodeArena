@@ -28,6 +28,9 @@ function formatMessage(text) {
   // Italic
   html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
 
+  // Links to our own pages
+  html = html.replace(/\[([^\]]+)\]\((\/[\w/-]*)\)/g, '<a href="$2" style="text-decoration:underline">$1</a>');
+
   // Line breaks
   html = html.replace(/\n/g, '<br/>');
 
@@ -79,7 +82,7 @@ export default function Chatbot() {
     setIsLoading(true);
 
     try {
-      const history = [...messages, userMsg];
+      const history = messages; // the server adds the new message itself
 
       // Build the problem context object to send to the backend
       let problemContext = null;

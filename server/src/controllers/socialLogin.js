@@ -26,7 +26,11 @@ export const socialLogin = async (req, res) => {
       return res.status(401).json({ success: false, message: "Invalid Firebase token" });
     }
 
-    const { uid, email, name, picture } = decodedToken;
+    const { uid, email, email_verified: emailVerified, name, picture } = decodedToken;
+
+    if (!email) {
+      return res.status(400).json({ success: false, message: "Your account shares no email address. Please sign up with an email instead." });
+    }
 
     // Check if user exists
     let user = await User.findOne({ 
@@ -35,6 +39,11 @@ export const socialLogin = async (req, res) => {
         { email: email }
       ]
     });
+
+    // Anyone can claim an unverified address, so it must not open someone else's account.
+    if (user && user.firebaseUid !== uid && !emailVerified) {
+      return res.status(403).json({ success: false, message: "This email already has an account. Please log in the way you signed up." });
+    }
 
     if (!user) {
       // Create new user

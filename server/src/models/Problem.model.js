@@ -93,15 +93,13 @@ problemSchema.index(
   { title: 1 },
   { unique: true, partialFilterExpression: { isDeleted: false } },
 );
-problemSchema.pre("save", function (next) {
+problemSchema.pre("save", function () {
   if (this.isModified("title")) {
     this.slug = slugify(this.title, {
       lower: true,
       strict: true,
     });
   }
-
-  next();
 });
 
 export default mongoose.model("Problem", problemSchema);

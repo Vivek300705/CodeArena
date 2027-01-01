@@ -5,6 +5,7 @@ import {
   deleteCache,
   deleteCacheByPattern,
 } from "../services/cache.service.js";
+import { toPlayerProblem } from "../utils/judge.js";
 
 const PROBLEM_TTL = 3600; // 1 hour
 const LIST_TTL = 300;     // 5 minutes for paginated lists
@@ -12,8 +13,9 @@ const LIST_TTL = 300;     // 5 minutes for paginated lists
 // Hidden tests and driver code must never reach players. The keys are versioned because older
 // cached copies (and the benchmark's `problem:<id>` entry) hold the full document.
 const PRIVATE_FIELDS = "-testcases -driverCode";
-const problemKey = (id) => `problem:public:${id}`;
-const slugKey = (slug) => `problem:public:slug:${slug}`;
+const PLAYER_FIELDS = "-testcases -driverCode.code";
+const problemKey = (id) => `problem:public:v2:${id}`;
+const slugKey = (slug) => `problem:public:v2:slug:${slug}`;
 const listKey = (query) => `problems:list:v2:${JSON.stringify(query)}`;
 
 export const createProblem = async (req, res, next) => {
@@ -71,16 +73,28 @@ export const getProblemById = async (req, res, next) => {
     const cached = await getCache(cacheKey);
     if (cached) return res.json(cached);
 
-    const problem = await Problem.findOne({
+    const found = await Problem.findOne({
       _id: req.params.id,
       isDeleted: false,
-    }).select(PRIVATE_FIELDS);
+    }).select(PLAYER_FIELDS).lean();
 
-    if (!problem) {
+    if (!found) {
       return res.status(404).json({ message: "Problem not found" });
     }
 
+    const problem = toPlayerProblem(found);
     await setCache(cacheKey, problem, PROBLEM_TTL);
+    res.json(problem);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// The admin editor saves whole lists back, so it must start from the hidden tests too.
+export const getFullProblem = async (req, res, next) => {
+  try {
+    const problem = await Problem.findOne({ _id: req.params.id, isDeleted: false });
+    if (!problem) return res.status(404).json({ message: "Problem not found" });
     res.json(problem);
   } catch (error) {
     next(error);
@@ -95,17 +109,14 @@ export const updateProblem = async (req, res, next) => {
       return res.status(404).json({ message: "Problem not found" });
     }
 
-    if (problem.createdBy.toString() !== req.user.userId) {
-      return res.status(403).json({ message: "You cannot update this problem" });
-    }
-
+    const oldSlug = problem.slug;
     Object.assign(problem, req.body);
     await problem.save();
 
     // Invalidate caches
     await Promise.all([
       deleteCache(problemKey(req.params.id)),
-      deleteCache(slugKey(problem.slug)),
+      deleteCache(slugKey(oldSlug)),
       deleteCacheByPattern("problems:list:*"),
     ]);
 
@@ -121,10 +132,6 @@ export const deleteProblem = async (req, res, next) => {
 
     if (!problem) {
       return res.status(404).json({ message: "Problem not found" });
-    }
-
-    if (problem.createdBy.toString() !== req.user.userId) {
-      return res.status(403).json({ message: "You cannot delete this problem" });
     }
 
     problem.isDeleted = true;
@@ -149,14 +156,16 @@ export const getProblemBySlug = async (req, res, next) => {
     const cached = await getCache(cacheKey);
     if (cached) return res.json(cached);
 
-    const problem = await Problem.findOne({
+    const found = await Problem.findOne({
       slug: req.params.slug,
       isDeleted: false,
-    }).select(PRIVATE_FIELDS);
+    }).select(PLAYER_FIELDS).lean();
 
-    if (!problem) {
+    if (!found) {
       return res.status(404).json({ message: "Problem not found" });
     }
+
+    const problem = toPlayerProblem(found);
 
     await setCache(cacheKey, problem, PROBLEM_TTL);
     res.json(problem);

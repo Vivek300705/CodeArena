@@ -1,3 +1,4 @@
+import { toPlayerProblem } from "../utils/judge.js";
 import duelService, { DUEL_MS } from "../services/duelService.js";
 import mongoose from "mongoose";
 import Duel from "../models/Duel.model.js";
@@ -90,16 +91,21 @@ export const getDuel = async (req, res, next) => {
     const activeMatch = await matchEngine.getMatch(id);
     const duelDoc = await Duel.findById(id)
       .populate("players.user", "username")
-      .populate("problems.problem", "title difficulty description boilerplates examples tags timeLimit memoryLimit");
+      .populate("problems.problem", "title difficulty description boilerplates examples tags timeLimit memoryLimit driverCode.language");
 
     if (!duelDoc) {
       return res.status(404).json({ success: false, message: "Duel not found" });
     }
 
+    const duel = duelDoc.toObject();
+    duel.problems = duel.status === "pending"
+      ? []
+      : duel.problems.map((p) => ({ ...p, problem: p.problem && toPlayerProblem(p.problem) }));
+
     res.status(200).json({
       success: true,
       data: {
-        duel: duelDoc.status === "pending" ? { ...duelDoc.toObject(), problems: [] } : duelDoc,
+        duel,
         endsAt: duelDoc.startTime ? new Date(duelDoc.startTime.getTime() + DUEL_MS) : null,
         activeState: activeMatch || null,
       },

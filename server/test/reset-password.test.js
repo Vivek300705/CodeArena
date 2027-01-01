@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import bcrypt from "bcrypt";
 import nodemailer from "nodemailer";
+import RefreshToken from "../src/models/RefreshToken.js";
 import User from "../src/models/User.model.js";
 import { forgotPassword } from "../src/controllers/forgotPassword.js";
 import { resetPassword } from "../src/controllers/resetPassword.js";
@@ -18,6 +19,7 @@ test("a reset link opens the site and sets the new password once", async (t) => 
   const user = { email: "a@b.co", save: async () => {} };
   t.mock.method(User, "findOne", async (q) =>
     q.email === user.email || (q.resetPasswordToken && q.resetPasswordToken === user.resetPasswordToken) ? user : null);
+  const revoke = t.mock.method(RefreshToken, "updateMany", async () => {});
   const sent = [];
   t.mock.method(nodemailer, "createTransport", () => ({ sendMail: async (m) => { sent.push(m); return {}; } }));
 
@@ -31,6 +33,7 @@ test("a reset link opens the site and sets the new password once", async (t) => 
 
   const reset = () => call(resetPassword, { params: { token }, body: { password: "NewPass123" } });
   assert.equal((await reset()).status, 200);
+  assert.equal(revoke.mock.callCount(), 1);
   assert.ok(await bcrypt.compare("NewPass123", user.passwordHash));
   assert.equal((await reset()).status, 400);
 });

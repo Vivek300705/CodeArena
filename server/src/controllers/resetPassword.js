@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import User from "../models/User.model.js";
+import RefreshToken from "../models/RefreshToken.js";
 import bcrypt from "bcrypt";
 
 // @desc    Reset password
@@ -23,8 +24,8 @@ export const resetPassword = async (req, res, next) => {
     }
 
     // Set new password
-    if (!req.body.password) {
-        return res.status(400).json({ success: false, error: "Please supply a new password" })
+    if (typeof req.body.password !== "string" || req.body.password.length < 6) {
+        return res.status(400).json({ success: false, error: "Password must be at least 6 characters" })
     }
     
     // Hash password
@@ -35,6 +36,7 @@ export const resetPassword = async (req, res, next) => {
     user.resetPasswordExpire = undefined;
 
     await user.save();
+    await RefreshToken.updateMany({ userId: user._id }, { revoked: true }); // ends every open session
 
     res.status(200).json({
       success: true,

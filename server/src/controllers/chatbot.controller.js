@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import logger from '../config/logger.js';
 import Problem from '../models/Problem.model.js';
+import { escapeRegExp } from '../utils/escapeRegExp.js';
 
 /* ── Site navigation knowledge ─────────────────────────────── */
 const SITE_MAP = `
@@ -57,13 +58,13 @@ async function executeSearch({ query, difficulty, tag }) {
   }
 
   if (tag) {
-    filter.tags = { $regex: new RegExp(tag, 'i') };
+    filter.tags = { $regex: new RegExp(escapeRegExp(tag), 'i') };
   }
 
   if (query) {
     filter.$or = [
-      { title: { $regex: new RegExp(query, 'i') } },
-      { tags: { $regex: new RegExp(query, 'i') } },
+      { title: { $regex: new RegExp(escapeRegExp(query), 'i') } },
+      { tags: { $regex: new RegExp(escapeRegExp(query), 'i') } },
     ];
   }
 
@@ -234,6 +235,6 @@ export const handleChat = async (req, res) => {
       });
     }
 
-    res.status(500).json({ error: error.message || 'Failed to process chat message', details: error });
+    res.status(500).json({ error: 'Failed to process chat message' });
   }
 };
