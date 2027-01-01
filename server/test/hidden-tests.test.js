@@ -51,9 +51,8 @@ test("problem endpoints leave out private fields", async (t) => {
   assert.equal(withText.description, "text");
 });
 
-test("creating a duel leaves out private fields", async (t) => {
+test("creating a duel reveals only its code", async (t) => {
   t.mock.method(duelService, "setupDuel", async () => ({ duelId: "d1", problems: [full] }));
   const { data } = await call(challengeUser, { user: { userId: "u1" }, body: {} });
-  assert.equal(data.duelId, "d1");
-  assertPublic(data.problems[0]);
+  assert.deepEqual(data, { duelId: "d1" });
 });

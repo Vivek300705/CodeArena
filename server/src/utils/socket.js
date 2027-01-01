@@ -85,7 +85,8 @@ export const initSocket = (server) => {
 
         // Duel System Integration
         try {
-          const activeMatchId = await matchEngine.getActiveMatchForUser(data.userId);
+          // "failed" means the judge broke, which is not the player's wrong answer.
+          const activeMatchId = data.status === "completed" && await matchEngine.getActiveMatchForUser(data.userId);
           if (activeMatchId) {
             const duelData = await duelService.processSubmissionVerdict(
               activeMatchId,
@@ -93,26 +94,26 @@ export const initSocket = (server) => {
               data.problemId,
               data.verdict
             );
+            if (!duelData) return;
             
             // Broadcast submission to duel room
             io.to(`duel:${activeMatchId}`).emit("duel_submission_update", {
               userId: data.userId,
               problemId: data.problemId,
               verdict: data.verdict,
-              pointsEarned: duelData?.points || 0,
-              isFirstSolver: duelData?.isFirstSolver || false
+              pointsEarned: duelData.points,
+              isFirstSolver: duelData.isFirstSolver
             });
 
-            // If score changed, broadcast
-            if (duelData && duelData.points !== 0) {
-              io.to(`duel:${activeMatchId}`).emit("duel_score_update", {
-                userId: data.userId,
-                newScore: duelData.newScore,
-              });
-            }
+            io.to(`duel:${activeMatchId}`).emit("duel_score_update", {
+              userId: data.userId,
+              newScore: duelData.newScore,
+            });
+
+            if (duelData.solvedAll) await duelService.endDuel(activeMatchId);
           }
         } catch (err) {
-          logger.error("Error processing duel submission:", err);
+          logger.error({ err }, "Error processing duel submission");
         }
       });
     })

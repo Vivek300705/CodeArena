@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import Problem from "../models/Problem.model.js";
 import Submission from "../models/submission.model.js";
 import Duel from "../models/Duel.model.js";
@@ -6,12 +5,15 @@ import matchEngine from "./matchEngine.js";
 import { calculateSubmissionPoints } from "./scoreEngine.js";
 import { calculateEloChange } from "./eloService.js";
 import User from "../models/User.model.js";
+import { AppError } from "../utils/AppError.js";
+
+export const DUEL_MS = 60 * 60 * 1000;
 
 class DuelService {
   async getUnsolvedProblems(user1Id, user2Id, difficulty, limit = 1) {
     // Find all accepted problems for both users
     const solvedSubmissions = await Submission.find({
-      userId: { $in: [user1Id, user2Id] },
+      userId: { $in: [user1Id, user2Id].filter(Boolean) },
       verdict: "Accepted",
     }).select("problemId");
 
@@ -71,19 +73,27 @@ class DuelService {
     return { duelId: duelDoc._id.toString(), problems: selectedProblems };
   }
 
+  // Returns null when the duel was not waiting to start, so a second call can't restart it.
   async startDuel(duelId) {
-    const duel = await Duel.findById(duelId).populate("problems.problem");
-    if (!duel) throw new Error("Duel not found");
+    const duel = await Duel.findOneAndUpdate(
+      { _id: duelId, status: "pending", "players.1": { $exists: true } },
+      { status: "active", startTime: new Date() },
+      { returnDocument: "after" }
+    ).populate("problems.problem");
+    if (!duel) return null;
 
-    duel.status = "active";
-    duel.startTime = new Date();
-    await duel.save();
-
-    const p1 = duel.players[0].user.toString();
-    const p2 = duel.players[1].user.toString();
+    const players = duel.players.map((p) => p.user.toString());
     const problems = duel.problems.map((p) => p.problem);
 
-    await matchEngine.createMatch(duelId, [p1, p2], problems);
+    try {
+      await matchEngine.createMatch(duelId, players, problems);
+    } catch (error) {
+      await Duel.updateOne({ _id: duelId }, { status: "pending" });
+      throw error;
+    }
+
+    // closeOverdue covers duels whose timer was lost in a restart.
+    setTimeout(() => this.endDuel(duelId).catch(console.error), DUEL_MS).unref();
 
     // Notify clients that match has started
     if (this.io) {
@@ -101,38 +111,44 @@ class DuelService {
     return duel;
   }
 
-  setIo(io) {
-    this.io = io;
-  }
-
-  async processSubmissionVerdict(matchId, userId, problemId, verdict, wrongAttemptsCount = 0) {
+  async processSubmissionVerdict(matchId, userId, problemId, verdict) {
     const matchData = await matchEngine.getMatch(matchId);
-    if (!matchData) return; // Match probably expired / ended
+    if (!matchData || matchData.status !== "active") return;
 
-    const isCorrect = verdict === "Accepted";
-    
-    // We need the problem difficulty
+    const elapsed = Date.now() - parseInt(matchData.startTime);
+    if (elapsed >= DUEL_MS) {
+      await this.endDuel(matchId);
+      return;
+    }
+
+    // Practice submissions made during a duel don't count, nor do repeats of a solved problem.
+    const state = await matchEngine.getProblemState(matchId, problemId);
+    if (!state || state[`solved:${userId}`]) return;
+
     const problem = await Problem.findById(problemId);
     if (!problem) return;
 
+    const isCorrect = verdict === "Accepted";
     let isFirstSolver = false;
     if (isCorrect) {
-      isFirstSolver = await matchEngine.markProblemSolved(matchId, problemId, userId);
+      const solve = await matchEngine.markProblemSolved(matchId, problemId, userId);
+      if (!solve.isNewSolve) return;
+      isFirstSolver = solve.isFirstSolver;
+    } else {
+      await matchEngine.addWrongAttempt(matchId, problemId, userId);
     }
 
-    const minutesElapsed = Math.floor((Date.now() - parseInt(matchData.startTime)) / 60000);
     const points = calculateSubmissionPoints(
       problem.difficulty,
       isFirstSolver,
       isCorrect,
-      minutesElapsed,
-      wrongAttemptsCount
+      Math.floor(elapsed / 60000),
+      parseInt(state[`wrong:${userId}`] || 0)
     );
 
     const newScore = await matchEngine.addScore(matchId, userId, points);
 
-    // Log the event asynchronously
-    Duel.findByIdAndUpdate(matchId, {
+    const duel = await Duel.findByIdAndUpdate(matchId, {
       $push: {
         logs: {
           message: `${userId} submitted solution for ${problem.title}. Verdict: ${verdict}. Points: ${points}`,
@@ -145,80 +161,85 @@ class DuelService {
       }
     }, {
       arrayFilters: [ { "elem.user": userId } ]
-    }).catch(console.error);
-
-    return { points, newScore, isFirstSolver };
-  }
-
-  async endDuel(duelId) {
-    const matchData = await matchEngine.endMatch(duelId);
-    if (!matchData) return;
-
-    const duel = await Duel.findById(duelId);
-    if (!duel) return;
-
-    duel.status = "completed";
-    duel.endTime = new Date();
-
-    const p1Score = parseInt(matchData.score1 || 0);
-    const p2Score = parseInt(matchData.score2 || 0);
-
-    const p1Id = matchData.player1;
-    const p2Id = matchData.player2;
-
-    duel.players = duel.players.map(p => {
-      if (p.user.toString() === p1Id) p.score = p1Score;
-      if (p.user.toString() === p2Id) p.score = p2Score;
-      return p;
     });
 
-    if (p1Score > p2Score) duel.winner = p1Id;
-    else if (p2Score > p1Score) duel.winner = p2Id;
+    return { points, newScore, isFirstSolver, solvedAll: isCorrect && await this.hasSolvedAll(duel, userId) };
+  }
 
-    // ELO update
+  async hasSolvedAll(duel, userId) {
+    const states = await Promise.all(
+      duel.problems.map((p) => matchEngine.getProblemState(duel._id.toString(), p.problem.toString()))
+    );
+    return states.every((state) => state?.[`solved:${userId}`]);
+  }
+
+  // The highest score wins, unless a player forfeits.
+  async endDuel(duelId, forfeitedBy = null) {
+    // Only one caller can move it out of "active", so ratings change once.
+    const duel = await Duel.findOneAndUpdate(
+      { _id: duelId, status: "active" },
+      { status: "completed", endTime: new Date() },
+      { returnDocument: "after" }
+    );
+    if (!duel) return null;
+
+    const [p1, p2] = duel.players;
+    const matchData = await matchEngine.endMatch(duelId).catch(console.error);
+    if (matchData) {
+      p1.score = parseInt(matchData.score1);
+      p2.score = parseInt(matchData.score2);
+    }
+
+    const p1Id = p1.user.toString();
+    const p2Id = p2.user.toString();
+    const [result1, result2] = forfeitedBy
+      ? [Number(forfeitedBy !== p1Id), Number(forfeitedBy !== p2Id)]
+      : [p1.score, p2.score];
+    if (result1 !== result2) duel.winner = result1 > result2 ? p1Id : p2Id;
+
     try {
-       // Since the standard User schema doesn't have Elo yet, 
-       // we might need to add it or store it. Let's assume rating will be stored.
-       // For now, calculate the change just in the Duel doc.
-       const user1 = await User.findById(p1Id);
-       const user2 = await User.findById(p2Id);
-       const rating1 = user1.elo || 1200;
-       const rating2 = user2.elo || 1200;
-
-       const { changeA, changeB } = calculateEloChange(rating1, rating2, p1Score, p2Score);
-       
-       duel.players.forEach(p => {
-         if (p.user.toString() === p1Id) p.ratingChange = changeA;
-         if (p.user.toString() === p2Id) p.ratingChange = changeB;
-       });
-
-       // Also update user's elo if we wanted to
-       await User.findByIdAndUpdate(p1Id, { $inc: { elo: changeA } });
-       await User.findByIdAndUpdate(p2Id, { $inc: { elo: changeB } });
-
+      const [user1, user2] = await Promise.all([User.findById(p1Id), User.findById(p2Id)]);
+      const { changeA, changeB } = calculateEloChange(user1.elo ?? 1200, user2.elo ?? 1200, result1, result2);
+      p1.ratingChange = changeA;
+      p2.ratingChange = changeB;
+      await User.findByIdAndUpdate(p1Id, { $inc: { elo: changeA } });
+      await User.findByIdAndUpdate(p2Id, { $inc: { elo: changeB } });
     } catch (e) {
       console.error("Elo calculation error:", e);
     }
 
     await duel.save();
+    this.io?.to(`duel:${duelId}`).emit("duel_ended", { duelId });
     return duel;
   }
 
-  async cancelDuel(duelId) {
+  async closeOverdue(filter) {
+    const overdue = await Duel.find({
+      ...filter,
+      status: "active",
+      startTime: { $lte: new Date(Date.now() - DUEL_MS) },
+    }).select("_id");
+    for (const { _id } of overdue) await this.endDuel(_id.toString());
+  }
+
+  // Leaving before the start cancels the duel; leaving a running one forfeits it.
+  async leaveDuel(duelId, userId) {
     const duel = await Duel.findById(duelId);
-    if (!duel) throw new Error("Duel not found");
-
-    duel.status = "cancelled";
-    duel.endTime = new Date();
-    await duel.save();
-
-    await matchEngine.cancelMatch(duelId);
-
-    if (this.io) {
-      this.io.to(`duel:${duelId}`).emit("duel_cancelled", { duelId });
+    if (!duel) throw new AppError("Duel not found", 404);
+    if (!duel.players.some((p) => p.user?.toString() === userId)) {
+      throw new AppError("You are not a player in this duel", 403);
     }
 
-    return duel;
+    const cancelled = await Duel.findOneAndUpdate(
+      { _id: duelId, status: "pending" },
+      { status: "cancelled", endTime: new Date() }
+    );
+    if (cancelled) {
+      this.io?.to(`duel:${duelId}`).emit("duel_cancelled", { duelId });
+      return;
+    }
+
+    if (!(await this.endDuel(duelId, userId))) throw new AppError("This duel is already over", 409);
   }
 
   setIo(io) {

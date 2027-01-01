@@ -15,7 +15,8 @@ class SocketService {
    * connect AND reconnect automatically.
    */
   connect(userId) {
-    if (this.socket?.connected) return this.socket;
+    // Reuse a socket that is still connecting, or every caller would open its own.
+    if (this.socket) return this.socket;
 
     this.socket = io(SOCKET_URL, {
       query: { userId },

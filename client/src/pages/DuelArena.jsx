@@ -9,6 +9,7 @@ import {
 import { getDuel, triggerPowerup, cancelDuel } from '../services/duelService.js';
 import { submitCode, getSubmissionById } from '../services/problemService.js';
 import { useSocket } from '../hooks/useSocket.js';
+import { socketService } from '../services/socketService.js';
 import { useAuthStore } from '../store/useAuthStore.js';
 import ForgeButton from '../components/ForgeButton.jsx';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
@@ -36,10 +37,28 @@ const VERDICT_STYLE = {
   'Time Limit Exceeded': { color: 'text-[var(--forge-yellow)]', icon: <Clock className="w-5 h-5" /> },
 };
 
+function Countdown({ endsAt, onEnd }) {
+  const [left, setLeft] = useState(() => Math.max(0, new Date(endsAt) - Date.now()));
+  const isOver = left === 0;
+
+  useEffect(() => {
+    if (isOver) {
+      onEnd();
+      return;
+    }
+    const timer = setInterval(() => setLeft(Math.max(0, new Date(endsAt) - Date.now())), 1000);
+    return () => clearInterval(timer);
+  }, [endsAt, isOver, onEnd]);
+
+  const seconds = Math.ceil(left / 1000);
+  return <>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</>;
+}
+
 export default function DuelArena() {
   useSEO({ title: 'Duel', description: 'Battle against another coder in real-time.'});
   const { id } = useParams();
   const user = useAuthStore((state) => state.user);
+  const userId = user?._id || user?.id;
   const navigate = useNavigate();
   
   const [duelData, setDuelData] = useState(null);
@@ -50,26 +69,26 @@ export default function DuelArena() {
 
   // Scoreboard state
   const [scores, setScores] = useState({});
-  const [opponentSubmissions, setOpponentSubmissions] = useState([]);
+  const [endsAt, setEndsAt] = useState(null);
 
   // Editor State
   const [language, setLanguage] = useState('javascript');
   const [codes, setCodes] = useState({});
 
   const activeProblem = duelData?.problems[activeProblemIndex]?.problem;
-  const currentCode = activeProblem ? (codes[activeProblem._id] ?? "") : "";
+  const codeKey = `${activeProblem?._id}:${language}`;
+  const currentCode = codes[codeKey] ?? "";
 
   useEffect(() => {
-    if (activeProblem && codes[activeProblem._id] === undefined) {
+    if (activeProblem && codes[codeKey] === undefined) {
       const langMatch = language === 'javascript' ? 'node' : language;
       const bp = activeProblem.boilerplates?.find(b => b.language === langMatch || b.language === language);
-      setCodes(prev => ({ ...prev, [activeProblem._id]: bp ? bp.code : DEFAULT_CODE[language] }));
+      setCodes(prev => ({ ...prev, [codeKey]: bp ? bp.code : DEFAULT_CODE[language] }));
     }
-  }, [activeProblem, language, codes]);
+  }, [activeProblem, language, codes, codeKey]);
 
   const handleLanguageChange = (e) => {
     setLanguage(e.target.value);
-    setCodes({}); 
   };
 
   // Submission State
@@ -79,75 +98,64 @@ export default function DuelArena() {
   const [verdict, setVerdict] = useState(null);
   const [submitError, setSubmitError] = useState(null);
 
-  // Fetch Duel
-  useEffect(() => {
-    setLoading(true);
-    getDuel(id)
-      .then((data) => {
-        setDuelData(data.duel);
-        
-        const newScores = {};
-        data.duel.players.forEach(p => {
-           if (p.user) newScores[p.user._id] = p.score;
-        });
-        
-        if (data.activeState) {
-           newScores[data.activeState.player1] = parseInt(data.activeState.score1 || 0);
-           newScores[data.activeState.player2] = parseInt(data.activeState.score2 || 0);
-        }
-        setScores(newScores);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
+  const loadDuel = useCallback(async () => {
+    try {
+      const { duel, activeState, endsAt } = await getDuel(id);
+      const newScores = {};
+      duel.players.forEach(p => {
+        if (p.user) newScores[p.user._id] = p.score;
+      });
+      if (duel.status === 'active' && activeState) {
+        newScores[activeState.player1] = parseInt(activeState.score1 || 0);
+        newScores[activeState.player2] = parseInt(activeState.score2 || 0);
+      }
+      setDuelData(duel);
+      setScores(newScores);
+      setEndsAt(endsAt);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
-  // Socket setup
-  const handleSocketEvents = useCallback((data, type) => {
-    if (type === "submission_update") {
-       if (!submissionIdRef.current || data.submissionId !== submissionIdRef.current) return;
-       setVerdict(data);
-       setIsSubmitting(false);
-    } else if (type === "duel_score_update") {
-       setScores(prev => ({ ...prev, [data.userId]: data.newScore }));
-    } else if (type === "duel_submission_update") {
-       setOpponentSubmissions(prev => [data, ...prev].slice(0, 5));
-    } else if (type === "powerup_used") {
-       console.log("Powerup used:", data);
-    } else if (type === "match:start") {
-       setDuelData(prev => ({ 
-         ...prev, 
-         status: "active", 
-         startTime: data.startTime,
-         problems: data.problems.map(p => ({ problem: p }))
-       }));
-    } else if (type === "duel_cancelled") {
-       toast.error("Match has been cancelled.");
-       navigate("/duel");
-    }
-  }, [navigate]);
-
-  const socket = useSocket((data) => handleSocketEvents(data, "submission_update"));
+  useSocket((data) => {
+    if (!submissionIdRef.current || data.submissionId !== submissionIdRef.current) return;
+    setVerdict(data);
+    setIsSubmitting(false);
+  });
 
   useEffect(() => {
-    if (socket && id) {
-      socket.emit("join_duel", id);
-      
-      const hs = (e, t) => handleSocketEvents(e, t);
-      socket.on("duel_score_update", e => hs(e, "duel_score_update"));
-      socket.on("duel_submission_update", e => hs(e, "duel_submission_update"));
-      socket.on("powerup_used", e => hs(e, "powerup_used"));
-      socket.on("match:start", e => hs(e, "match:start"));
-      socket.on("duel_cancelled", e => hs(e, "duel_cancelled"));
-      
-      return () => {
-         socket.off("duel_score_update");
-         socket.off("duel_submission_update");
-         socket.off("powerup_used");
-         socket.off("match:start");
-         socket.off("duel_cancelled");
-      }
-    }
-  }, [socket, id, handleSocketEvents]);
+    if (!userId) return;
+    const socket = socketService.connect(userId);
+
+    // Runs on every (re)connect: the server forgets rooms, and events may have been missed.
+    const join = () => {
+      socket.emit('join_duel', id);
+      loadDuel();
+    };
+    const onScore = (data) => setScores(prev => ({ ...prev, [data.userId]: data.newScore }));
+    const onCancelled = () => {
+      toast.error('Match has been cancelled.');
+      navigate('/duel');
+    };
+
+    loadDuel();
+    if (socket.connected) socket.emit('join_duel', id);
+    socket.on('connect', join);
+    socket.on('match:start', loadDuel);
+    socket.on('duel_ended', loadDuel);
+    socket.on('duel_score_update', onScore);
+    socket.on('duel_cancelled', onCancelled);
+
+    return () => {
+      socket.off('connect', join);
+      socket.off('match:start', loadDuel);
+      socket.off('duel_ended', loadDuel);
+      socket.off('duel_score_update', onScore);
+      socket.off('duel_cancelled', onCancelled);
+    };
+  }, [id, userId, loadDuel, navigate]);
 
   // Polling fallback
   useEffect(() => {
@@ -155,7 +163,7 @@ export default function DuelArena() {
     const intervalId = setInterval(async () => {
       try {
         const sub = await getSubmissionById(submissionIdRef.current);
-        if (sub && sub.status === 'completed') {
+        if (sub && (sub.status === 'completed' || sub.status === 'failed')) {
           setVerdict(sub);
           setIsSubmitting(false);
           clearInterval(intervalId);
@@ -200,7 +208,7 @@ export default function DuelArena() {
        navigate("/duel");
     } catch (err) {
        console.error(err);
-       toast.error("Failed to abort match.");
+       toast.error(err.response?.data?.message || "Failed to abort match.");
     }
   };
 
@@ -216,6 +224,35 @@ export default function DuelArena() {
   );
 
   const opponents = duelData.players.map(p => p.user);
+  const me = duelData.players.find(p => p.user?._id === userId);
+  const isPending = duelData.status === 'pending';
+  const isActive = duelData.status === 'active';
+  const isOver = duelData.status === 'completed';
+  const canPlay = isActive && Boolean(me);
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(id);
+      toast.success('Match code copied.');
+    } catch {
+      toast.error('Could not copy. Select the code and copy it yourself.');
+    }
+  };
+
+  if (isPending) return (
+    <div className="min-h-[calc(100vh-64px)] bg-[var(--forge-bg)] flex flex-col items-center justify-center gap-6 px-4 text-center font-ui">
+      <Loader2 className="w-8 h-8 animate-spin text-[var(--forge-ember)]" />
+      <h1 className="text-3xl font-black font-display uppercase tracking-wider text-[var(--forge-white)]">Waiting for an opponent</h1>
+      <p className="max-w-md text-[var(--forge-steel)]">
+        Send this code to your opponent. They enter it under Intercept Match on the Duel page, and the match starts for both of you.
+      </p>
+      <code className="px-4 py-3 border border-[var(--forge-border)] bg-[var(--forge-panel)] text-[var(--forge-white)] break-all">{id}</code>
+      <div className="flex gap-4">
+        <ForgeButton onClick={copyCode} variant="primary" className="px-6 py-3">Copy code</ForgeButton>
+        {me && <ForgeButton onClick={executeCancelDuel} variant="secondary" className="px-6 py-3">Cancel match</ForgeButton>}
+      </div>
+    </div>
+  );
 
   return (
     <div className="h-[calc(100vh-64px)] flex flex-col md:flex-row bg-[var(--forge-bg)] font-ui overflow-hidden">
@@ -234,7 +271,9 @@ export default function DuelArena() {
           
           <div className="flex flex-col items-center justify-center">
             <Swords className="w-8 h-8 text-[var(--forge-red)] mb-1 drop-shadow-[0_0_8px_var(--forge-red)]" />
-            <span className="text-[10px] text-[var(--forge-steel)] font-black uppercase tracking-widest font-display">VS</span>
+            <span className="text-[10px] text-[var(--forge-steel)] font-black uppercase tracking-widest font-display">
+              {isActive && endsAt ? <Countdown endsAt={endsAt} onEnd={loadDuel} /> : 'VS'}
+            </span>
           </div>
 
           <div className="text-center bg-[#11161B] p-3 border border-[#3b82f6]/30 relative shadow-[inset_0_0_15px_rgba(59,130,246,0.05)]">
@@ -246,6 +285,15 @@ export default function DuelArena() {
             </div>
           </div>
         </div>
+
+        {!isActive && (
+          <div role="status" className="p-4 border-b border-[var(--forge-border)] text-center font-bold text-[var(--forge-white)]">
+            {!isOver ? 'This match was cancelled.' : !duelData.winner ? 'The match ended in a draw.'
+              : duelData.winner === userId ? 'You won the match!'
+              : `${opponents.find(p => p?._id === duelData.winner)?.username || 'Your opponent'} won the match.`}
+            {isOver && me && <span className="ml-2 font-mono text-[var(--forge-steel)]">ELO {me.ratingChange > 0 ? '+' : ''}{me.ratingChange}</span>}
+          </div>
+        )}
 
         {/* Problem Tabs */}
         <div className="flex border-b border-[var(--forge-border)] bg-[#0C1015]">
@@ -348,22 +396,20 @@ export default function DuelArena() {
             </select>
             <div className="h-6 w-px bg-[var(--forge-border)] mx-2" />
             <button
-               onClick={() => {
-                 navigator.clipboard.writeText(id);
-               }}
+               onClick={copyCode}
                className="flex items-center gap-2 px-3 py-1 bg-[#140b08] text-[var(--forge-steel)] hover:text-[var(--forge-white)] font-mono text-xs uppercase tracking-widest transition-colors border border-[var(--forge-ember)]/30 shadow-inner"
             >
                SIG: <span className="text-[var(--forge-white)]">{id.substring(0, 8)}</span>
             </button>
           </div>
           
-          <ForgeButton 
+          {canPlay && <ForgeButton 
             onClick={() => setCancelConfirm(true)}
             variant="secondary"
             className="flex items-center gap-2 px-4 py-1.5 border-[var(--forge-red)]/50 text-[var(--forge-red)] hover:bg-[var(--forge-red)]/10 hover:text-[var(--forge-red)] font-mono text-xs uppercase shadow-none"
           >
             <Ban className="w-3.5 h-3.5" /> Abort
-          </ForgeButton>
+          </ForgeButton>}
         </div>
 
         {/* Workspace */}
@@ -373,7 +419,7 @@ export default function DuelArena() {
             language={language}
             theme="vs-dark"
             value={currentCode}
-            onChange={(val) => setCodes(prev => ({ ...prev, [activeProblem?._id]: val }))}
+            onChange={(val) => setCodes(prev => ({ ...prev, [codeKey]: val }))}
             options={{
               minimap: { enabled: false },
               fontSize: 15,
@@ -434,10 +480,10 @@ export default function DuelArena() {
             </AnimatePresence>
           </div>
 
-          <div className="p-4 border-t border-[var(--forge-border)] bg-[#0C1015] flex justify-end">
+          <div className="p-4 pr-24 border-t border-[var(--forge-border)] bg-[#0C1015] flex justify-end">
             <ForgeButton 
               onClick={handleSubmit} 
-              disabled={isSubmitting || !activeProblem}
+              disabled={isSubmitting || !activeProblem || !canPlay}
               variant="primary"
               className="px-8 py-2 font-black shadow-[0_0_15px_var(--forge-glow)] flex items-center gap-2"
             >

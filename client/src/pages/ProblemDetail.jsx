@@ -103,7 +103,7 @@ export default function ProblemDetail() {
     const interval = setInterval(async () => {
       try {
         const sub = await getSubmissionById(submissionIdRef.current);
-        if (sub && sub.status === 'completed') {
+        if (sub && (sub.status === 'completed' || sub.status === 'failed')) {
           setVerdict({ 
             submissionId: sub._id, verdict: sub.verdict, status: sub.status, 
             error: sub.error, runtime: sub.runtime, testcasesPassed: sub.testcasesPassed, 

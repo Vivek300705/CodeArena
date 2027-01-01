@@ -19,11 +19,9 @@ class MatchEngine {
 
     // Store problems state
     for (const problem of problems) {
-      // track if a problem is solved, and by whom
-      await redisClient.hSet(`${matchKey}:problems:${problem._id}`, {
-        status: "unsolved",
-        firstSolver: "none"
-      });
+      const key = `${matchKey}:problems:${problem._id}`;
+      await redisClient.hSet(key, "status", "unsolved");
+      await redisClient.expire(key, 7200);
     }
 
     // Expire match after 2 hours max to prevent memory leaks
@@ -52,63 +50,36 @@ class MatchEngine {
     return Object.keys(state).length === 0 ? null : state;
   }
 
+  // Both writes are atomic, so two verdicts arriving together can't both count as first.
   async markProblemSolved(matchId, problemId, userId) {
     const key = `${DUEL_PREFIX}${matchId}:problems:${problemId}`;
-    const state = await this.getProblemState(matchId, problemId);
-    
-    if (state && state.status === "unsolved") {
-      await redisClient.hSet(key, {
-        status: "solved",
-        firstSolver: userId
-      });
-      return true; // Was first solver
-    }
-    return false;
+    const isNewSolve = Boolean(await redisClient.hSetNX(key, `solved:${userId}`, "1"));
+    const isFirstSolver = isNewSolve && Boolean(await redisClient.hSetNX(key, "firstSolver", userId));
+    return { isNewSolve, isFirstSolver };
+  }
+
+  async addWrongAttempt(matchId, problemId, userId) {
+    await redisClient.hIncrBy(`${DUEL_PREFIX}${matchId}:problems:${problemId}`, `wrong:${userId}`, 1);
   }
 
   async addScore(matchId, userId, points) {
-    const matchKey = `${DUEL_PREFIX}${matchId}`;
     const matchData = await this.getMatch(matchId);
     if (!matchData) return null;
-
-    let newScore = 0;
-    if (matchData.player1 === userId) {
-      newScore = parseInt(matchData.score1) + points;
-      await redisClient.hSet(matchKey, "score1", newScore);
-    } else if (matchData.player2 === userId) {
-      newScore = parseInt(matchData.score2) + points;
-      await redisClient.hSet(matchKey, "score2", newScore);
-    }
-
-    return newScore;
+    const field = matchData.player1 === userId ? "score1" : "score2";
+    return await redisClient.hIncrBy(`${DUEL_PREFIX}${matchId}`, field, points);
   }
 
   async endMatch(matchId) {
     const matchKey = `${DUEL_PREFIX}${matchId}`;
-    await redisClient.hSet(matchKey, "status", "completed");
     const matchData = await this.getMatch(matchId);
-    
+    if (!matchData) return null;
+
+    await redisClient.hSet(matchKey, "status", "completed");
     // Cleanup reverse mapping
-    if (matchData) {
-      await redisClient.del(`active_match:${matchData.player1}`);
-      await redisClient.del(`active_match:${matchData.player2}`);
-    }
+    await redisClient.del(`active_match:${matchData.player1}`);
+    await redisClient.del(`active_match:${matchData.player2}`);
 
     return matchData;
-  }
-
-  async cancelMatch(matchId) {
-    const matchKey = `${DUEL_PREFIX}${matchId}`;
-    const matchData = await this.getMatch(matchId);
-    
-    await redisClient.hSet(matchKey, "status", "cancelled");
-    
-    if (matchData) {
-      await redisClient.del(`active_match:${matchData.player1}`);
-      await redisClient.del(`active_match:${matchData.player2}`);
-    }
-    
-    // Optionally delete the match key entirely or wait for TTL
   }
 }
 

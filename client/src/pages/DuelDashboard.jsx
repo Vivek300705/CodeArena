@@ -38,13 +38,14 @@ export default function DuelDashboard() {
 
   const handleAcceptChallenge = async (e) => {
     e.preventDefault();
-    if (!challengeId) return;
+    const code = challengeId.trim();
+    if (!code) return;
     try {
-      await acceptChallenge(challengeId);
-      navigate(`/duel/${challengeId}`);
+      await acceptChallenge(code);
+      navigate(`/duel/${code}`);
     } catch (err) {
       console.error(err);
-      toast.error('Failed to connect to the arena signature.');
+      toast.error(err.response?.data?.message || 'Failed to connect to the arena signature.');
     }
   };
 
@@ -196,7 +197,7 @@ export default function DuelDashboard() {
                     </div>
                     <div>
                       <div className="font-bold text-[var(--forge-white)] flex items-center gap-3">
-                        {isWin ? (match.winner.username || 'Victory') : 'Unresolved Combat'}
+                        {isWin ? (match.winner.username || 'Victory') : match.status === 'active' ? 'Match in progress' : 'Unresolved Combat'}
                         {isWin && <span className="text-[8px] font-black border border-[var(--forge-ember)]/30 text-[var(--forge-ember)] px-1.5 bg-[var(--forge-ember)]/10 font-mono tracking-widest hidden sm:inline-block">WINNER</span>}
                       </div>
                       <div className="text-xs text-[var(--forge-dim)] font-mono mt-0.5">Instance: #{match._id.slice(-6).toUpperCase()}</div>

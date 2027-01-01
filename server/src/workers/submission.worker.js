@@ -296,6 +296,7 @@ async function boot() {
           JSON.stringify({
             submissionId: submission._id.toString(),
             userId: submission.userId.toString(),
+            problemId: submission.problemId.toString(),
             verdict: submission.verdict,
             status: submission.status,
             error: submission.error,

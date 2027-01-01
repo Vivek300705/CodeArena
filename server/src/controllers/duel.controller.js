@@ -1,6 +1,8 @@
-import duelService from "../services/duelService.js";
+import duelService, { DUEL_MS } from "../services/duelService.js";
+import mongoose from "mongoose";
 import Duel from "../models/Duel.model.js";
 import matchEngine from "../services/matchEngine.js";
+import { AppError } from "../utils/AppError.js";
 
 // POST /duel/challenge
 // Starts a pending match, returning the room code / duelId
@@ -10,18 +12,15 @@ export const challengeUser = async (req, res, next) => {
     const { opponentId } = req.body; // Can be empty for random matchmaking or specific user
 
     // For now we assume a specific opponent
-    const { duelId, problems } = await duelService.setupDuel(
+    const { duelId } = await duelService.setupDuel(
       user1Id,
       opponentId // removed fallback to user1Id
     );
 
     res.status(201).json({
       success: true,
-      data: {
-        duelId,
-        // Full documents include the hidden tests.
-        problems: problems.map(({ _id, title, difficulty }) => ({ _id, title, difficulty })),
-      },
+      // The problems stay secret until the opponent joins.
+      data: { duelId },
       message: "Challenge created",
     });
   } catch (error) {
@@ -35,25 +34,39 @@ export const acceptChallenge = async (req, res, next) => {
     const { duelId } = req.body;
     const userId = req.user.userId;
 
-    const duel = await Duel.findById(duelId);
-    if (!duel) {
-      return res.status(404).json({ success: false, message: "Duel not found" });
-    }
+    const duel = mongoose.isValidObjectId(duelId) && (await Duel.findById(duelId));
+    if (!duel) throw new AppError("Duel not found", 404);
 
-    // Verify user is part of the duel (or allow anyone if it's open matchmaking)
-    const isPlayer = duel.players.some((p) => p.user && p.user.toString() === userId);
-    if (!isPlayer) {
-      // Add the user to the duel if not already
-      if (duel.players.length < 2) {
-        duel.players.push({ user: userId });
-      } else if (!duel.players[1].user) {
-        duel.players[1].user = userId;
+    const creatorId = duel.players[0].user.toString();
+    const isPlayer = duel.players.some((p) => p.user?.toString() === userId);
+
+    if (duel.status === "pending") {
+      if (creatorId === userId) throw new AppError("You created this duel. Send the code to your opponent", 400);
+
+      // Each player can only be scored in one duel at a time.
+      const busy = { "players.user": { $in: [userId, creatorId] } };
+      await duelService.closeOverdue(busy);
+      const running = await Duel.findOne({ ...busy, status: "active" });
+      if (running) {
+        const isMine = running.players.some((p) => p.user?.toString() === userId);
+        throw new AppError(
+          isMine ? "Finish or leave your current duel first" : "Your opponent is still in another duel",
+          409
+        );
       }
-      await duel.save();
-    }
 
-    // Start match
-    await duelService.startDuel(duelId);
+      if (!isPlayer) {
+        const joined = await Duel.updateOne(
+          { _id: duelId, status: "pending", "players.1": { $exists: false } },
+          { $push: { players: { user: userId } } }
+        );
+        if (!joined.modifiedCount) throw new AppError("This duel already has two players", 409);
+      }
+
+      await duelService.startDuel(duelId);
+    } else if (!isPlayer || duel.status !== "active") {
+      throw new AppError("This duel is no longer open", 409);
+    }
 
     res.status(200).json({
       success: true,
@@ -70,6 +83,9 @@ export const getDuel = async (req, res, next) => {
   try {
     const { id } = req.params;
     
+    if (!mongoose.isValidObjectId(id)) throw new AppError("Duel not found", 404);
+    await duelService.closeOverdue({ _id: id });
+
     // Check volatile state first
     const activeMatch = await matchEngine.getMatch(id);
     const duelDoc = await Duel.findById(id)
@@ -83,7 +99,8 @@ export const getDuel = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {
-        duel: duelDoc,
+        duel: duelDoc.status === "pending" ? { ...duelDoc.toObject(), problems: [] } : duelDoc,
+        endsAt: duelDoc.startTime ? new Date(duelDoc.startTime.getTime() + DUEL_MS) : null,
         activeState: activeMatch || null,
       },
     });
@@ -129,9 +146,11 @@ export const getDuelHistory = async (req, res, next) => {
   try {
     const userId = req.user.userId;
 
+    await duelService.closeOverdue({ "players.user": userId });
+
     const history = await Duel.find({
       "players.user": userId,
-      status: "completed",
+      status: { $in: ["active", "completed"] },
     })
       .populate("players.user", "username")
       .populate("winner", "username")
@@ -150,8 +169,8 @@ export const getDuelHistory = async (req, res, next) => {
 export const cancelDuel = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await duelService.cancelDuel(id);
-    res.status(200).json({ success: true, message: "Duel cancelled" });
+    await duelService.leaveDuel(id, req.user.userId);
+    res.status(200).json({ success: true, message: "You left the duel" });
   } catch (error) {
     next(error);
   }
