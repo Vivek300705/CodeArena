@@ -4,6 +4,7 @@ import { AppError } from "../utils/AppError.js";
 import jwt from "jsonwebtoken";
 import logger from "../config/logger.js";
 import RefreshToken from "../models/RefreshToken.js";
+import { hashToken } from "../utils/hashToken.js";
 
 export const loginUser = async (req, res, next) => {
   try {
@@ -49,7 +50,7 @@ export const loginUser = async (req, res, next) => {
 
     await RefreshToken.create({
       userId: user._id,
-      token: refreshToken,
+      token: hashToken(refreshToken),
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
 

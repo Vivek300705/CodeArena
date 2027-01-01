@@ -2,13 +2,15 @@
 // node --test test/executor.test.js
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 
 process.env.USE_DOCKER = "false";
 process.env.JWT_SECRET = "top-secret-value";
-const { executeCode } = await import("../src/workers/executor.js");
+const { checkNetworkBlock, executeCode } = await import("../src/workers/executor.js");
 
 const skip = process.getuid?.() !== 0 && "needs Linux and root";
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "executor-"));
@@ -74,6 +76,44 @@ test("background processes end with the run", { skip }, async () => {
   await new Promise((r) => setTimeout(r, 300));
   const state = fs.existsSync(`/proc/${pid}/stat`) ? fs.readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1][0] : "gone";
   assert.ok(["gone", "Z"].includes(state), state);
+});
+
+// Each program tries to reach a server that is really listening next to it.
+const connectInC = (port) => `#include <stdio.h>\n#include <arpa/inet.h>\nint main(){int s=socket(AF_INET,SOCK_STREAM,0);struct sockaddr_in a={0};a.sin_family=AF_INET;a.sin_port=htons(${port});a.sin_addr.s_addr=htonl(INADDR_LOOPBACK);puts(connect(s,(struct sockaddr*)&a,sizeof a)?"blocked":"online");}`;
+const CONNECT = {
+  cpp: connectInC,
+  c: connectInC,
+  python: (port) => `import socket\ntry:\n    socket.create_connection(("127.0.0.1",${port}),2); print("online")\nexcept OSError: print("blocked")`,
+  node: (port) => `require("net").connect(${port},"127.0.0.1",()=>{console.log("online");process.exit()}).on("error",()=>console.log("blocked"))`,
+  java: (port) => `public class solution{public static void main(String[] x){try{new java.net.Socket("127.0.0.1",${port});System.out.println("online");}catch(java.io.IOException e){System.out.println("blocked");}}}`,
+  go: (port) => `package main\nimport ("fmt";"net")\nfunc main(){_,e:=net.Dial("tcp","127.0.0.1:${port}");if e!=nil{fmt.Println("blocked")}else{fmt.Println("online")}}`,
+  rust: (port) => `fn main(){println!("{}",if std::net::TcpStream::connect("127.0.0.1:${port}").is_ok(){"online"}else{"blocked"});}`,
+};
+for (const [language, code] of Object.entries(CONNECT)) {
+  test(`${language} cannot use the network`, { skip }, async () => {
+    const server = net.createServer((socket) => socket.end()).listen(0, "127.0.0.1");
+    await once(server, "listening");
+    try {
+      assert.deepEqual(await run(language, code(server.address().port)), ["blocked"]);
+    } finally {
+      server.close();
+    }
+  });
+}
+
+test("the network block has no way around it", { skip }, async () => {
+  assert.equal(checkNetworkBlock(), true);
+  // Every kind of socket, the io_uring and x32 routes, and a child process.
+  const code = `
+import ctypes, subprocess
+c = ctypes.CDLL(None, use_errno=True)
+def call(*a):
+    return c.syscall(*a) < 0 and ctypes.get_errno() == 13
+p = ctypes.create_string_buffer(120)
+sockets = [call({'x86_64': 41, 'aarch64': 198}[__import__('platform').machine()], f, t, 0) for f in (1, 2, 10, 16, 17, 40) for t in (1, 2, 3)]
+child = subprocess.run(['python3', '-c', 'import socket; socket.socket()'], capture_output=True, text=True).stderr
+print(all(sockets), call(425, 1, p), call(0x40000000 + 41, 2, 1, 0), 'PermissionError' in child)`;
+  assert.deepEqual(await run("python", code), ["True True True True"]);
 });
 
 test("endless loops, endless output and crashes fail", { skip }, async () => {

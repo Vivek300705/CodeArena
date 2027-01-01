@@ -23,7 +23,7 @@ const router = express.Router();
 router.get("/check-username", async (req, res, next) => {
   try {
     const { username } = req.query;
-    if (!username || typeof username !== "string" || username.trim().length < 3) {
+    if (!username || typeof username !== "string" || username.trim().length < 3 || username.length > 30) {
       return res.json({ available: false });
     }
     const existing = await User.findOne({
@@ -39,7 +39,7 @@ router.post("/register", registerRateLimit, validate(registerSchema), registerUs
 
 router.post("/login", authRateLimit, validate(loginSchema), loginUser);
 
-router.post("/social-login", socialLogin);
+router.post("/social-login", authRateLimit, socialLogin);
 
 router.post("/forgotpassword", forgotPasswordRateLimits, forgotPassword);
 

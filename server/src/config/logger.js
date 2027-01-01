@@ -22,7 +22,7 @@ const logger = pino(
     },
     // Redact sensitive fields from log output
     redact: {
-      paths: ["req.headers.authorization", "req.headers.cookie", "*.password"],
+      paths: ["req.headers.authorization", "req.headers.cookie", "*.password", "email"],
       censor: "[REDACTED]",
     },
     timestamp: pino.stdTimeFunctions.isoTime,

@@ -144,8 +144,11 @@ export const handleChat = async (req, res) => {
   try {
     const { message, history = [], problemContext = null, code = '', language = '' } = req.body;
 
-    if (!message) {
+    if (!message || typeof message !== 'string') {
       return res.status(400).json({ error: 'Message is required' });
+    }
+    if (!Array.isArray(history) || typeof code !== 'string') {
+      return res.status(400).json({ error: 'Invalid message' });
     }
 
     if (!process.env.GEMINI_API_KEY) {
@@ -156,9 +159,9 @@ export const handleChat = async (req, res) => {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
     // Format the history for the Gemini API
-    const contents = history.map(msg => ({
-      role: msg.role === 'user' ? 'user' : 'model',
-      parts: [{ text: msg.text }]
+    const contents = history.slice(-20).map(msg => ({ // older messages only add cost
+      role: msg?.role === 'user' ? 'user' : 'model',
+      parts: [{ text: String(msg?.text ?? '') }]
     }));
 
     // Add the new message

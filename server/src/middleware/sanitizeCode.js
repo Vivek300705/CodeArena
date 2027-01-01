@@ -20,6 +20,9 @@ const sanitizeCode = (req, res, next) => {
   const { code } = req.body;
 
   if (!code) return next(); // let controller validation handle missing code
+  if (typeof code !== "string") {
+    return res.status(400).json({ success: false, message: "Code must be text." });
+  }
 
   // 1. Size check
   const codeBytes = Buffer.byteLength(code, "utf8");

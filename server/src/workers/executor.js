@@ -6,6 +6,7 @@ import logger from "../config/logger.js";
 const MAX_OUTPUT = 5 * 1024 * 1024;
 const COMPILE_TIMEOUT_MS = 60000; // the free Render plan has a fraction of a CPU
 const isWindows = process.platform === "win32";
+const NO_NETWORK = "/usr/local/bin/no-network"; // built from no-network.c by the Dockerfiles
 const python = isWindows ? "python" : "python3";
 
 // Direct-mode commands. Compilers run in <run>/build, programs in <run>/tc_N.
@@ -74,18 +75,29 @@ const runCommandWrapper = (cmd, timeoutMs, options = {}) => {
   });
 };
 
+/** Some hosts may not allow the block. Every run would then fail, so say why when the server starts. */
+export const checkNetworkBlock = () => {
+  if (isWindows || process.env.USE_DOCKER !== "false") return;
+  const { stderr, error } = spawnSync(NO_NETWORK, [python, "-c", "import socket; socket.socket()"], { encoding: "utf8", env: { PATH: process.env.PATH } });
+  const works = stderr?.includes("PermissionError") ?? false;
+  if (works) logger.info("Network block for user code works");
+  else logger.error({ stderr, err: error }, "Network block for user code does not work");
+  return works;
+};
+
 let nextUid = 20000;
 
 /**
  * Direct execution shares a container with the API, so user code runs as a throwaway
- * user with an empty environment: it cannot read our secrets or other players' runs.
- * shortcut: no network isolation and a shared CPU, use a separate sandbox service for real traffic.
+ * user with an empty environment and no network: it cannot read our secrets or other players' runs.
+ * shortcut: a shared CPU and kernel, use a separate sandbox service for real traffic.
  */
 const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeoutMs }) => {
   const isolate = !isWindows;
   if (isolate && process.getuid() !== 0) {
     throw new Error("Refusing to run user code: direct execution must start as root so it can drop to a throwaway user.");
   }
+  if (isolate && !fs.existsSync(NO_NETWORK)) throw new Error(`Refusing to run user code: ${NO_NETWORK} is missing.`);
 
   const buildDir = path.join(path.dirname(tcDir), "build");
   const isNewRun = !fs.existsSync(buildDir);
@@ -106,7 +118,7 @@ const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeoutMs }
   const run = async (command, cwd, ms, limits) => {
     if (!isolate) return runCommandWrapper(command, ms, { cwd });
     try {
-      return await runCommandWrapper(`ulimit ${limits} && ${command}`, ms, {
+      return await runCommandWrapper(`ulimit ${limits} && ${NO_NETWORK} ${command}`, ms, {
         cwd,
         uid,
         gid: uid,

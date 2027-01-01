@@ -36,7 +36,11 @@ export const createProblem = async (req, res, next) => {
 
 export const getProblems = async (req, res, next) => {
   try {
-    const { difficulty, tags, page = 1, limit = 10 } = req.query;
+    const { difficulty, tags } = req.query;
+    // Bounded, so one request can't ask for everything or fill the cache with odd keys.
+    const clamp = (value, fallback, max) => Math.min(Math.max(Math.trunc(Number(value)) || fallback, 1), max);
+    const page = clamp(req.query.page, 1, 10000);
+    const limit = clamp(req.query.limit, 10, 1000); // the site build asks for 1000
     const full = req.query.full === "true"; // the site build reads every problem's text in one request
     const cacheKey = listKey({ difficulty, tags, page, limit, full });
 
@@ -45,7 +49,7 @@ export const getProblems = async (req, res, next) => {
 
     const filter = { isDeleted: false };
     if (difficulty) filter.difficulty = difficulty;
-    if (tags) filter.tags = { $in: tags.split(",") };
+    if (tags) filter.tags = { $in: String(tags).split(",") };
 
     const skip = (page - 1) * limit;
 
@@ -54,11 +58,11 @@ export const getProblems = async (req, res, next) => {
         .select(`${PRIVATE_FIELDS} -boilerplates${full ? "" : " -examples -description"}`)
         .sort({ createdAt: -1 })
         .skip(skip)
-        .limit(Number(limit)),
+        .limit(limit),
       Problem.countDocuments(filter),
     ]);
 
-    const result = { total, page: Number(page), limit: Number(limit), problems };
+    const result = { total, page, limit, problems };
     await setCache(cacheKey, result, LIST_TTL);
 
     res.json(result);

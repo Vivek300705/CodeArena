@@ -8,7 +8,7 @@ import { Worker } from "bullmq";
 import Submission from "../models/submission.model.js";
 import Problem from "../models/Problem.model.js";
 import logger from "../config/logger.js";
-import { executeCode } from "./executor.js";
+import { checkNetworkBlock, executeCode } from "./executor.js";
 import { playerError, sameOutput } from "../utils/judge.js";
 
 import dotenv from "dotenv";
@@ -323,6 +323,7 @@ async function boot() {
   );
 
   logger.info("📡 Worker running...");
+  checkNetworkBlock();
 }
 
 // Process safety

@@ -1,5 +1,6 @@
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
+import { isValidObjectId } from "mongoose";
 import logger from "../config/logger.js";
 import { createRedisClient } from "../config/redis.js";
 import matchEngine from "../services/matchEngine.js";
@@ -140,17 +141,9 @@ export const initSocket = (server) => {
 
     // Duel Events
     socket.on("join_duel", (matchId) => {
+      if (!userId || !isValidObjectId(matchId)) return;
       socket.join(`duel:${matchId}`);
       logger.info(`User ${userId} joined duel ${matchId}`);
-    });
-
-    socket.on("duel_powerup", (data) => {
-      const { matchId, powerupType } = data;
-      // Broadcast powerup usage
-      io.to(`duel:${matchId}`).emit("powerup_used", {
-        usedBy: userId,
-        powerupType
-      });
     });
 
     socket.on("disconnect", () => {

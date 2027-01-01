@@ -13,6 +13,7 @@ process.env.USE_DOCKER = "false";
 const { executeCode } = await import("../src/workers/executor.js");
 // Inside the server folder on purpose: its "type": "module" used to break every JavaScript answer.
 const root = fs.mkdtempSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "tmp-judge-"));
+fs.chmodSync(root, 0o755); // on Linux the run's own user must get in
 after(() => fs.rmSync(root, { recursive: true, force: true }));
 
 test("JavaScript answers can use require", { skip: process.platform !== "win32" && process.getuid() !== 0 }, async () => {

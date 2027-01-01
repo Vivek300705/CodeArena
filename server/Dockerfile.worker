@@ -28,6 +28,8 @@ WORKDIR /app
 # Copy only what we need
 COPY --from=deps /app/node_modules ./node_modules
 COPY src ./src
+# Player code runs through this, so it can't use the network
+RUN gcc -O2 -Wall -Werror -o /usr/local/bin/no-network src/workers/no-network.c
 COPY runner.sh ./runner.sh
 COPY package.json ./
 

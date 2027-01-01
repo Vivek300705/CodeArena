@@ -2,6 +2,7 @@ import { firebaseAuth } from "../config/firebase.js";
 import User from "../models/User.model.js";
 import jwt from "jsonwebtoken";
 import RefreshToken from "../models/RefreshToken.js";
+import { hashToken } from "../utils/hashToken.js";
 
 export const socialLogin = async (req, res) => {
   try {
@@ -93,7 +94,7 @@ export const socialLogin = async (req, res) => {
 
     await RefreshToken.create({
       userId: user._id,
-      token: refreshToken,
+      token: hashToken(refreshToken),
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
 
@@ -117,7 +118,7 @@ export const socialLogin = async (req, res) => {
     console.error("Social login error:", error);
     res.status(401).json({ 
       success: false, 
-      message: "Authentication failed. " + (error.message || "")
+      message: "Authentication failed. Please try again."
     });
   }
 };

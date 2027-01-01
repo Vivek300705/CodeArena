@@ -29,7 +29,7 @@ function formatMessage(text) {
   html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
 
   // Links to our own pages
-  html = html.replace(/\[([^\]]+)\]\((\/[\w/-]*)\)/g, '<a href="$2" style="text-decoration:underline">$1</a>');
+  html = html.replace(/\[([^\]]+)\]\((\/(?!\/)[\w/-]*)\)/g, '<a href="$2" style="text-decoration:underline">$1</a>');
 
   // Line breaks
   html = html.replace(/\n/g, '<br/>');

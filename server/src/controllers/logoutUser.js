@@ -1,4 +1,5 @@
 import RefreshToken from "../models/RefreshToken.js";
+import { storedForms } from "../utils/hashToken.js";
 import { AppError } from "../utils/AppError.js";
 
 export const logoutUser = async (req, res, next) => {
@@ -9,7 +10,7 @@ export const logoutUser = async (req, res, next) => {
       return next(new AppError("Refresh token required", 400));
     }
 
-    const tokenDoc = await RefreshToken.findOne({ token: refreshToken });
+    const tokenDoc = await RefreshToken.findOne({ token: storedForms(refreshToken) });
 
     if (!tokenDoc) {
       return next(new AppError("Token not found", 404));

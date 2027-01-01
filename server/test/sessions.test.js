@@ -32,6 +32,9 @@ test("ended logins are not renewed, and a refresh token opens nothing by itself"
     t.mock.method(RefreshToken, "findOne", stored(fields));
     assert.equal((await call(refreshAccessToken, { body: { refreshToken } })).error.statusCode, 403);
   }
+  t.mock.method(RefreshToken, "findOne", stored());
+  const oldSecret = jwt.sign({ userId: "u1" }, "before-the-change");
+  assert.equal((await call(refreshAccessToken, { body: { refreshToken: oldSecret } })).error.statusCode, 403);
   assert.equal((await call(auth, { headers: { authorization: `Bearer ${refreshToken}` } })).error.statusCode, 401);
 });
 

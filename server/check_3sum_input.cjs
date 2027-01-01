@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const MONGODB_URI = "mongodb+srv://codearena:codearena123@cluster0.0vqtiyo.mongodb.net/?appName=Cluster0";
+const { MONGODB_URI } = process.env; // never write the address here: this repo is public
 
 async function main() {
   await mongoose.connect(MONGODB_URI, { dbName: "codearena" });

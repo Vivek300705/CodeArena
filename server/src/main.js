@@ -47,25 +47,8 @@ initSocket(server);
 // ── Security Middleware ─────────────────────────────────────
 app.use(helmet());
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:4173",
-  "http://localhost:80",
-  "http://localhost",
-  ...(process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(",")
-    : []),
-];
-
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      // Allow all origins
-      callback(null, true);
-    },
-    credentials: true,
-  })
-);
+// Any site may read public data, but browsers never send credentials along: logins use a header.
+app.use(cors());
 
 app.use(express.json());
 app.use(globalRateLimit);
