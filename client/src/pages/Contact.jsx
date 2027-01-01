@@ -54,7 +54,7 @@ export default function Contact() {
                 <div className="w-16 h-16 bg-[rgba(0,217,126,0.1)] rounded-full flex items-center justify-center mb-6">
                   <span className="text-[var(--forge-green)] text-3xl">✓</span>
                 </div>
-                <h3 className="text-2xl font-bold font-display text-[var(--forge-green)] mb-2">Almost done</h3>
+                <h2 className="text-2xl font-bold font-display text-[var(--forge-green)] mb-2">Almost done</h2>
                 <p className="text-[var(--forge-steel)]">Press send in your email app to finish. If it didn't open, write to {CONTACT_EMAIL}.</p>
                 <ForgeButton 
                   variant="secondary" 
@@ -140,7 +140,7 @@ export default function Contact() {
                 <Mail size={24} />
               </div>
               <div className="min-w-0">
-                <h4 className="text-[var(--forge-steel)] text-sm font-bold uppercase tracking-wider mb-1">Email</h4>
+                <h2 className="text-[var(--forge-steel)] text-sm font-bold uppercase tracking-wider mb-1">Email</h2>
                 <a href={`mailto:${CONTACT_EMAIL}`} className="text-lg font-bold text-[var(--forge-white)] hover:text-[var(--forge-ember)] transition-colors break-all">{CONTACT_EMAIL}</a>
               </div>
             </ForgeCard>

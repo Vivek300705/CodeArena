@@ -263,12 +263,12 @@ export default function ProblemList() {
 
                         <div className="flex flex-col justify-center min-w-0 gap-1.5">
                           <div className="flex items-center gap-3">
-                            <h3 className="font-bold text-base md:text-lg text-white break-words md:truncate transition-colors group-hover:text-blue-200">
+                            <h2 className="font-bold text-base md:text-lg text-white break-words md:truncate transition-colors group-hover:text-blue-200">
                               {/* after:inset-0 stretches the link over the whole row */}
                               <Link to={`/problems/${problem._id}`} className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--forge-ember)]">
                                 {problem.title}
                               </Link>
-                            </h3>
+                            </h2>
                             {isSolved && (
                               <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-[var(--forge-green)] text-black">
                                 Solved

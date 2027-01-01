@@ -13,16 +13,16 @@ export default function ProblemText({ text }) {
   const blocks = [];
   for (const line of (text || '').split('\n')) {
     const [, heading, bullet, number, content] = line.trim().match(LINE);
-    const type = heading ? 'h3' : bullet ? 'ul' : number ? 'ol' : content ? 'p' : 'gap';
+    const type = heading ? 'h2' : bullet ? 'ul' : number ? 'ol' : content ? 'p' : 'gap';
     const last = blocks.at(-1);
     // Neighbouring lines belong together, except headings: each is its own.
-    if (last?.type === type && type !== 'h3') last.lines.push(content);
+    if (last?.type === type && type !== 'h2') last.lines.push(content);
     else blocks.push({ type, lines: [content] });
   }
 
   return blocks.map(({ type, lines }, i) => {
     if (type === 'gap') return null;
-    if (type === 'h3') return <h3 key={i} className="mt-6 mb-3 text-[var(--forge-white)] font-bold">{inline(lines[0])}</h3>;
+    if (type === 'h2') return <h2 key={i} className="mt-6 mb-3 text-[var(--forge-white)] font-bold">{inline(lines[0])}</h2>;
     if (type === 'p') return <p key={i} className="mb-4">{inline(lines.join(' '))}</p>;
     const List = type;
     return (

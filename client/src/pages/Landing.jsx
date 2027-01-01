@@ -172,7 +172,7 @@ export default function Landing() {
               01
             </div>
             <div className="relative z-10">
-              <h3 className="font-display font-black text-3xl mb-4 text-[var(--forge-white)] tracking-wide">PRACTICE ARENA</h3>
+              <h2 className="font-display font-black text-3xl mb-4 text-[var(--forge-white)] tracking-wide">PRACTICE ARENA</h2>
               <p className="text-[var(--forge-steel)] text-lg max-w-sm mb-6">
                 Solve algorithm problems. Filter by tag and difficulty. Master the algorithms that forge great engineers.
               </p>
@@ -188,7 +188,7 @@ export default function Landing() {
               02
             </div>
             <div className="relative z-10">
-              <h3 className="font-display font-black text-2xl mb-2 text-[var(--forge-white)] tracking-wide">LIVE DUELS</h3>
+              <h2 className="font-display font-black text-2xl mb-2 text-[var(--forge-white)] tracking-wide">LIVE DUELS</h2>
               <p className="text-[var(--forge-steel)] text-base mb-4">
                 Real-time 1v1 battles. Timer. ELO rating. Glory.
               </p>
@@ -204,7 +204,7 @@ export default function Landing() {
               03
             </div>
             <div className="relative z-10">
-              <h3 className="font-display font-black text-2xl mb-2 text-[var(--forge-white)] tracking-wide">CODE FORGE</h3>
+              <h2 className="font-display font-black text-2xl mb-2 text-[var(--forge-white)] tracking-wide">CODE FORGE</h2>
               <p className="text-[var(--forge-steel)] text-base mb-4">
                 Multi-language editor. C++, Python, JavaScript. Fast execution.
               </p>

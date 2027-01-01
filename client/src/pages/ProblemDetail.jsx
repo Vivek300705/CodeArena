@@ -260,7 +260,7 @@ export default function ProblemDetail() {
 
                   {(problem.examples || []).length > 0 && (
                     <div className="mt-10 space-y-6">
-                      <h3 className="text-[var(--forge-white)] font-bold text-lg uppercase tracking-widest font-display">Examples</h3>
+                      <h2 className="text-[var(--forge-white)] font-bold text-lg uppercase tracking-widest font-display">Examples</h2>
                       {problem.examples.map((ex, i) => (
                         <div key={i} className="bg-[#0A0D11] border-l-2 border-[var(--forge-border)] p-5 font-mono text-sm shadow-inner relative overflow-hidden group">
                           <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-[var(--forge-ember)] opacity-0 group-hover:opacity-100 transition-opacity" />

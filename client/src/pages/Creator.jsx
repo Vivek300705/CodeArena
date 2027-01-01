@@ -262,28 +262,28 @@ export default function Creator() {
               <div className="bg-[var(--forge-surface)] border border-[var(--forge-border)] p-4 rounded-lg flex items-start gap-4 border-l-4 border-l-[var(--forge-gold)]">
                 <span className="text-2xl">🏆</span>
                 <div>
-                  <h4 className="font-bold text-[var(--forge-white)]">Global Rank 664</h4>
+                  <h3 className="font-bold text-[var(--forge-white)]">Global Rank 664</h3>
                   <p className="text-[var(--forge-steel)] text-sm">LeetCode Weekly Contest 452</p>
                 </div>
               </div>
               <div className="bg-[var(--forge-surface)] border border-[var(--forge-border)] p-4 rounded-lg flex items-start gap-4 border-l-4 border-l-[var(--forge-gold)]">
                 <span className="text-2xl">🏆</span>
                 <div>
-                  <h4 className="font-bold text-[var(--forge-white)]">Global Rank 776</h4>
+                  <h3 className="font-bold text-[var(--forge-white)]">Global Rank 776</h3>
                   <p className="text-[var(--forge-steel)] text-sm">LeetCode Biweekly Contest 154</p>
                 </div>
               </div>
               <div className="bg-[var(--forge-surface)] border border-[var(--forge-border)] p-4 rounded-lg flex items-start gap-4 border-l-4 border-l-[var(--forge-ember)]">
                 <span className="text-2xl">💻</span>
                 <div>
-                  <h4 className="font-bold text-[var(--forge-white)]">300+ DSA Problems Solved</h4>
+                  <h3 className="font-bold text-[var(--forge-white)]">300+ DSA Problems Solved</h3>
                   <p className="text-[var(--forge-steel)] text-sm">Across LeetCode, Codeforces, GeeksforGeeks</p>
                 </div>
               </div>
               <div className="bg-[var(--forge-surface)] border border-[var(--forge-border)] p-4 rounded-lg flex items-start gap-4 border-l-4 border-l-[var(--forge-green)]">
                 <span className="text-2xl">🚀</span>
                 <div>
-                  <h4 className="font-bold text-[var(--forge-white)]">CodeArena Creator</h4>
+                  <h3 className="font-bold text-[var(--forge-white)]">CodeArena Creator</h3>
                   <p className="text-[var(--forge-steel)] text-sm">Built & Deployed serving real users in production</p>
                 </div>
               </div>
@@ -300,7 +300,7 @@ export default function Creator() {
                 <ForgeCard className="p-4 flex items-center gap-3 hover:border-[#ffa500] hover:shadow-[0_0_15px_rgba(255,165,0,0.3)] transition-all cursor-pointer h-full">
                   <div className="text-[#ffa500]">{"{ }"}</div>
                   <div>
-                    <h4 className="font-bold font-display text-sm text-[var(--forge-white)]">LeetCode</h4>
+                    <h3 className="font-bold font-display text-sm text-[var(--forge-white)]">LeetCode</h3>
                     <p className="text-xs font-mono text-[var(--forge-dim)] truncate">vivekkumarsulaniya</p>
                   </div>
                   <ExternalLink size={14} className="ml-auto text-[var(--forge-dim)]" />
@@ -310,7 +310,7 @@ export default function Creator() {
                 <ForgeCard className="p-4 flex items-center gap-3 hover:border-[#318ce7] hover:shadow-[0_0_15px_rgba(49,140,231,0.3)] transition-all cursor-pointer h-full">
                   <div className="text-[#318ce7]">II</div>
                   <div>
-                    <h4 className="font-bold font-display text-sm text-[var(--forge-white)]">Codeforces</h4>
+                    <h3 className="font-bold font-display text-sm text-[var(--forge-white)]">Codeforces</h3>
                     <p className="text-xs font-mono text-[var(--forge-dim)] truncate">vivekkumarsulaniya</p>
                   </div>
                   <ExternalLink size={14} className="ml-auto text-[var(--forge-dim)]" />
@@ -320,7 +320,7 @@ export default function Creator() {
                 <ForgeCard className="p-4 flex items-center gap-3 hover:border-[#2f8d46] hover:shadow-[0_0_15px_rgba(47,141,70,0.3)] transition-all cursor-pointer h-full">
                   <div className="font-bold text-[#2f8d46]">G</div>
                   <div>
-                    <h4 className="font-bold font-display text-sm text-[var(--forge-white)]">GeeksforGeeks</h4>
+                    <h3 className="font-bold font-display text-sm text-[var(--forge-white)]">GeeksforGeeks</h3>
                     <p className="text-xs font-mono text-[var(--forge-dim)] truncate">Vivek Kumar Sulaniya</p>
                   </div>
                   <ExternalLink size={14} className="ml-auto text-[var(--forge-dim)]" />
@@ -330,7 +330,7 @@ export default function Creator() {
                 <ForgeCard className="p-4 flex items-center gap-3 hover:border-[var(--forge-white)] hover:shadow-[0_0_15px_rgba(255,255,255,0.3)] transition-all cursor-pointer h-full">
                   <Github className="text-[var(--forge-white)]" size={16} />
                   <div>
-                    <h4 className="font-bold font-display text-sm text-[var(--forge-white)]">GitHub</h4>
+                    <h3 className="font-bold font-display text-sm text-[var(--forge-white)]">GitHub</h3>
                     <p className="text-xs font-mono text-[var(--forge-dim)] truncate">Vivek300705</p>
                   </div>
                   <ExternalLink size={14} className="ml-auto text-[var(--forge-dim)]" />
@@ -340,7 +340,7 @@ export default function Creator() {
                 <ForgeCard className="p-4 flex items-center gap-3 hover:border-[#9b59b6] hover:shadow-[0_0_15px_rgba(155,89,182,0.3)] transition-all cursor-pointer h-full">
                   <Globe className="text-[#9b59b6]" size={16} />
                   <div>
-                    <h4 className="font-bold font-display text-sm text-[var(--forge-white)]">Portfolio</h4>
+                    <h3 className="font-bold font-display text-sm text-[var(--forge-white)]">Portfolio</h3>
                     <p className="text-xs font-mono text-[var(--forge-dim)] truncate">My Personal Website</p>
                   </div>
                   <ExternalLink size={14} className="ml-auto text-[var(--forge-dim)]" />

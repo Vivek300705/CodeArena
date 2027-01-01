@@ -21,7 +21,7 @@ export default function Footer() {
 
         {/* Links Column 1 */}
         <div className="flex flex-col gap-3 text-center md:text-left">
-          <h4 className="font-bold text-[var(--forge-steel)] uppercase tracking-wider mb-2">Platform</h4>
+          <h2 className="font-bold text-[var(--forge-steel)] uppercase tracking-wider mb-2">Platform</h2>
           <Link to="/problems" className="text-sm font-mono text-[var(--forge-dim)] hover:text-[var(--forge-ember)] transition-colors">Problems</Link>
           <Link to="/leaderboard" className="text-sm font-mono text-[var(--forge-dim)] hover:text-[var(--forge-ember)] transition-colors">Leaderboard</Link>
           <Link to="/duel" className="text-sm font-mono text-[var(--forge-dim)] hover:text-[var(--forge-ember)] transition-colors">Duel Arena</Link>
@@ -29,7 +29,7 @@ export default function Footer() {
 
         {/* Links Column 2 */}
         <div className="flex flex-col gap-3 text-center md:text-left">
-          <h4 className="font-bold text-[var(--forge-steel)] uppercase tracking-wider mb-2">CodeArena</h4>
+          <h2 className="font-bold text-[var(--forge-steel)] uppercase tracking-wider mb-2">CodeArena</h2>
           <Link to="/about" className="text-sm font-mono text-[var(--forge-dim)] hover:text-[var(--forge-ember)] transition-colors">About Us</Link>
           <Link to="/creator" className="text-sm font-mono text-[var(--forge-dim)] hover:text-[var(--forge-ember)] transition-colors">Meet the Creator</Link>
           <Link to="/faq" className="text-sm font-mono text-[var(--forge-dim)] hover:text-[var(--forge-ember)] transition-colors">FAQ</Link>
@@ -38,7 +38,7 @@ export default function Footer() {
 
         {/* Links Column 3 */}
         <div className="flex flex-col gap-3 text-center md:text-left">
-          <h4 className="font-bold text-[var(--forge-steel)] uppercase tracking-wider mb-2">Legal</h4>
+          <h2 className="font-bold text-[var(--forge-steel)] uppercase tracking-wider mb-2">Legal</h2>
           <Link to="/terms" className="text-sm font-mono text-[var(--forge-dim)] hover:text-[var(--forge-ember)] transition-colors">Terms & Conditions</Link>
           <Link to="/privacy-policy" className="text-sm font-mono text-[var(--forge-dim)] hover:text-[var(--forge-ember)] transition-colors">Privacy Policy</Link>
         </div>
