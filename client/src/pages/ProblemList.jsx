@@ -99,6 +99,7 @@ export default function ProblemList() {
             <Search size={20} />
           </div>
           <input
+            aria-label="Search problems"
             type="text"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}

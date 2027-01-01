@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useSEO } from '../hooks/useSEO.js';
+import { CONTACT_EMAIL } from '../config/contact.js';
 import { ChevronDown } from 'lucide-react';
 
 const faqs = [
@@ -8,12 +9,12 @@ const faqs = [
     a: "A platform for real-time 1v1 coding battles where two developers race through the same three problems. You score points for each one you solve, with a bonus for solving it first, and the highest score wins."
   },
   {
-    q: "How does matchmaking work?",
+    q: "How do I start a battle?",
     a: "Create a match on the Duel page and send its code to your opponent. The battle starts for both of you as soon as they enter it."
   },
   {
     q: "What programming languages are supported?",
-    a: "Python, JavaScript, TypeScript, Java, C++, C, Go, Rust, and more. You can switch languages freely during practice or battles."
+    a: "Python, JavaScript and C++. You can switch languages freely during practice or battles."
   },
   {
     q: "How is ELO calculated?",
@@ -24,8 +25,8 @@ const faqs = [
     a: "Yes. You can solve problems solo without any time pressure to sharpen your skills before entering battles."
   },
   {
-    q: "How does the anti-cheat system work?",
-    a: "Our system monitors tab switching and copy-paste behavior during battles. Suspicious activity is flagged and reviewed. Repeated violations result in bans."
+    q: "What are the fair play rules?",
+    a: "Solve the problems yourself: no pre-written code, bots or AI tools during battles. There is no automatic detection, so if you think someone cheated, please report it by email."
   },
   {
     q: "Can I battle my friends?",
@@ -37,11 +38,11 @@ const faqs = [
   },
   {
     q: "How do I report a bug or cheater?",
-    a: "Email us at support@codearena.sbs with details and we will investigate within 24 hours."
+    a: `Email ${CONTACT_EMAIL} with the details and we will look into it.`
   },
   {
     q: "Can I delete my account?",
-    a: "Yes. Go to your profile settings and select \"Delete Account\". Your data will be permanently removed within 30 days."
+    a: `Yes. Email ${CONTACT_EMAIL} from the address you signed up with and ask us to delete your account. Your data will be removed within 30 days.`
   },
   {
     q: "What happens if my internet disconnects during a battle?",
@@ -49,7 +50,7 @@ const faqs = [
   },
   {
     q: "How do I climb the leaderboard?",
-    a: "Win battles consistently, especially against higher-ranked opponents. The leaderboard resets monthly so everyone has a fresh chance."
+    a: "Solve problems. Each problem earns points the first time you solve it. Battles change your ELO rating, which is separate from the leaderboard."
   }
 ];
 
@@ -78,7 +79,7 @@ function FAQAccordion({ item, isOpen, onClick }) {
 export default function FAQ() {
   useSEO({
     title: 'FAQ | CodeArena',
-    description: "Got questions about CodeArena? Find answers about matchmaking, ELO ranking, supported languages, anti-cheat, and more.",
+    description: "Got questions about CodeArena? Find answers about battles, ELO rating, supported languages, fair play, and more.",
     exact: true
   });
 

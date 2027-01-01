@@ -365,6 +365,7 @@ export default function DuelArena() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Code2 className="w-5 h-5 text-[var(--forge-ember)] drop-shadow-[0_0_5px_var(--forge-glow)]" />
             <select
+              aria-label="Programming language"
               value={language}
               onChange={handleLanguageChange}
               className="bg-transparent text-sm font-bold font-mono outline-none text-[var(--forge-white)] cursor-pointer py-1 border-b-2 border-transparent focus:border-[var(--forge-ember)] transition-colors"

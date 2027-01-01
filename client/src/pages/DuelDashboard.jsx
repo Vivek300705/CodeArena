@@ -144,6 +144,7 @@ export default function DuelDashboard() {
 
             <form onSubmit={handleAcceptChallenge} className="mt-auto w-full relative z-10 flex gap-3">
               <input
+                aria-label="Match code"
                 type="text"
                 placeholder="> INJECT SIGNATURE_"
                 value={challengeId}

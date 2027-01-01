@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useSEO } from '../hooks/useSEO.js';
+import { CONTACT_EMAIL } from '../config/contact.js';
 import ForgeButton from '../components/ForgeButton.jsx';
 import ForgeCard from '../components/ForgeCard.jsx';
-import { Mail, MessageSquare, Shield, Scale, Linkedin, Github } from 'lucide-react';
+import { Mail, Linkedin, Github } from 'lucide-react';
 
 export default function Contact() {
   useSEO({
@@ -21,11 +22,9 @@ export default function Contact() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Simulate API call
-    setTimeout(() => {
-      setSubmitted(true);
-      setFormData({ name: '', email: '', subject: 'General Inquiry', message: '' });
-    }, 500);
+    const body = `${formData.message}\n\n${formData.name}\n${formData.email}`;
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`[CodeArena] ${formData.subject}`)}&body=${encodeURIComponent(body)}`;
+    setSubmitted(true);
   };
 
   const handleChange = (e) => {
@@ -55,21 +54,22 @@ export default function Contact() {
                 <div className="w-16 h-16 bg-[rgba(0,217,126,0.1)] rounded-full flex items-center justify-center mb-6">
                   <span className="text-[var(--forge-green)] text-3xl">✓</span>
                 </div>
-                <h3 className="text-2xl font-bold font-display text-[var(--forge-green)] mb-2">Message Sent!</h3>
-                <p className="text-[var(--forge-steel)]">We'll get back to you within 24 hours.</p>
+                <h3 className="text-2xl font-bold font-display text-[var(--forge-green)] mb-2">Almost done</h3>
+                <p className="text-[var(--forge-steel)]">Press send in your email app to finish. If it didn't open, write to {CONTACT_EMAIL}.</p>
                 <ForgeButton 
                   variant="secondary" 
                   className="mt-8"
                   onClick={() => setSubmitted(false)}
                 >
-                  Send Another Message
+                  Back to the form
                 </ForgeButton>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
                   <label className="block text-[var(--forge-steel)] text-sm font-bold mb-2">Full Name</label>
-                  <input 
+                  <input
+                    aria-label="Full name" 
                     type="text" 
                     name="name"
                     required
@@ -82,7 +82,8 @@ export default function Contact() {
                 
                 <div>
                   <label className="block text-[var(--forge-steel)] text-sm font-bold mb-2">Email Address</label>
-                  <input 
+                  <input
+                    aria-label="Email" 
                     type="email" 
                     name="email"
                     required
@@ -95,7 +96,8 @@ export default function Contact() {
 
                 <div>
                   <label className="block text-[var(--forge-steel)] text-sm font-bold mb-2">Subject</label>
-                  <select 
+                  <select
+                    aria-label="Subject" 
                     name="subject"
                     value={formData.subject}
                     onChange={handleChange}
@@ -112,7 +114,8 @@ export default function Contact() {
 
                 <div>
                   <label className="block text-[var(--forge-steel)] text-sm font-bold mb-2">Message</label>
-                  <textarea 
+                  <textarea
+                    aria-label="Message" 
                     name="message"
                     required
                     value={formData.message}
@@ -124,7 +127,7 @@ export default function Contact() {
                 </div>
 
                 <ForgeButton variant="primary" type="submit" className="w-full py-4 text-lg">
-                  Send Message
+                  Open in email app
                 </ForgeButton>
               </form>
             )}
@@ -134,41 +137,11 @@ export default function Contact() {
           <div className="space-y-6">
             <ForgeCard className="p-6 flex items-center gap-4 hover:border-[var(--forge-ember)] transition-colors">
               <div className="p-3 bg-[rgba(255,107,53,0.1)] rounded-lg text-[var(--forge-ember)]">
-                <MessageSquare size={24} />
-              </div>
-              <div>
-                <h4 className="text-[var(--forge-steel)] text-sm font-bold uppercase tracking-wider mb-1">General</h4>
-                <a href="mailto:hello@codearena.sbs" className="text-lg font-bold text-[var(--forge-white)] hover:text-[var(--forge-ember)] transition-colors">hello@codearena.sbs</a>
-              </div>
-            </ForgeCard>
-
-            <ForgeCard className="p-6 flex items-center gap-4 hover:border-[var(--forge-gold)] transition-colors">
-              <div className="p-3 bg-[rgba(255,184,0,0.1)] rounded-lg text-[var(--forge-gold)]">
                 <Mail size={24} />
               </div>
-              <div>
-                <h4 className="text-[var(--forge-steel)] text-sm font-bold uppercase tracking-wider mb-1">Support</h4>
-                <a href="mailto:support@codearena.sbs" className="text-lg font-bold text-[var(--forge-white)] hover:text-[var(--forge-gold)] transition-colors">support@codearena.sbs</a>
-              </div>
-            </ForgeCard>
-
-            <ForgeCard className="p-6 flex items-center gap-4 hover:border-[var(--forge-green)] transition-colors">
-              <div className="p-3 bg-[rgba(0,217,126,0.1)] rounded-lg text-[var(--forge-green)]">
-                <Shield size={24} />
-              </div>
-              <div>
-                <h4 className="text-[var(--forge-steel)] text-sm font-bold uppercase tracking-wider mb-1">Privacy</h4>
-                <a href="mailto:privacy@codearena.sbs" className="text-lg font-bold text-[var(--forge-white)] hover:text-[var(--forge-green)] transition-colors">privacy@codearena.sbs</a>
-              </div>
-            </ForgeCard>
-
-            <ForgeCard className="p-6 flex items-center gap-4 hover:border-[var(--forge-steel)] transition-colors">
-              <div className="p-3 bg-[rgba(143,170,191,0.1)] rounded-lg text-[var(--forge-steel)]">
-                <Scale size={24} />
-              </div>
-              <div>
-                <h4 className="text-[var(--forge-steel)] text-sm font-bold uppercase tracking-wider mb-1">Legal</h4>
-                <a href="mailto:legal@codearena.sbs" className="text-lg font-bold text-[var(--forge-white)] hover:text-[var(--forge-steel)] transition-colors">legal@codearena.sbs</a>
+              <div className="min-w-0">
+                <h4 className="text-[var(--forge-steel)] text-sm font-bold uppercase tracking-wider mb-1">Email</h4>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="text-lg font-bold text-[var(--forge-white)] hover:text-[var(--forge-ember)] transition-colors break-all">{CONTACT_EMAIL}</a>
               </div>
             </ForgeCard>
 

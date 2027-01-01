@@ -48,23 +48,23 @@ export default function AboutUs() {
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-[var(--forge-gold)] mt-1">🏆</span> 
-                <span><strong>ELO-based skill matchmaking</strong> ensuring fair competition.</span>
+                <span><strong>ELO rating</strong> that tracks your skill across battles.</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-[var(--forge-green)] mt-1">⚡</span> 
-                <span>Support for <strong>9+ programming languages</strong> including JS, Py, Go, C++.</span>
+                <span>Solve in <strong>Python, JavaScript or C++</strong>.</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-[var(--forge-dim)] mt-1">🤖</span> 
-                <span><strong>AI-powered coaching</strong> and rapid code feedback.</span>
+                <span>An <strong>AI assistant</strong> that helps you when you are stuck.</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-[var(--forge-red)] mt-1">🛡️</span> 
-                <span>Robust <strong>anti-cheat system</strong> monitoring tab switches & pasting.</span>
+                <span><strong>Automatic judging</strong> that runs every solution against real tests.</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-[#9b59b6] mt-1">👥</span> 
-                <span>Custom <strong>private rooms</strong> to battle your friends directly.</span>
+                <span><strong>Match codes</strong> to battle your friends directly.</span>
               </li>
             </ul>
           </div>
@@ -100,7 +100,7 @@ export default function AboutUs() {
           <ForgeCard className="p-6 border-t-2 border-t-[var(--forge-steel)] hover:-translate-y-2 transition-transform">
             <Users className="text-[var(--forge-steel)] mb-4" size={32} />
             <h3 className="text-xl font-bold font-display text-[var(--forge-white)] mb-2">Dev Teams</h3>
-            <p className="text-[var(--forge-steel)] text-sm">Build team coding culture. Run private custom tournaments to enhance camaraderie and skill.</p>
+            <p className="text-[var(--forge-steel)] text-sm">Build team coding culture. Challenge your teammates to 1v1 battles and sharpen your skills together.</p>
           </ForgeCard>
         </div>
       </section>

@@ -155,8 +155,8 @@ export default function Creator() {
         >
           {[
             { shape: 'cube', title: 'The Arena', desc: 'Algorithm problems integrated directly into a real-time 1v1 duel system for head-to-head competition.' },
-            { shape: 'octahedron', title: 'ELO System', desc: 'Competitive matchmaking with ELO rating and a dynamic global leaderboard.' },
-            { shape: 'cone', title: 'Isolated Judge', desc: 'Multi-language code judge for C++, Python, Java, Go, and Rust — executing securely inside isolated Docker sandboxes.' },
+            { shape: 'octahedron', title: 'ELO System', desc: '1v1 battles with ELO rating, plus a global leaderboard for solved problems.' },
+            { shape: 'cone', title: 'Isolated Judge', desc: 'Code judge for C++, Python, and JavaScript — every run has time and memory limits and no internet access.' },
             { shape: 'icosahedron', title: 'Real-time Engine', desc: 'Battle event synchronization using Socket.io and high-throughput async submission handling via BullMQ.' },
             { shape: 'torus', title: 'Cinematic UI', desc: '3D interactive frontend crafted with Three.js particle fields, Framer Motion animations, and custom cursor elements.' },
             { shape: 'cylinder', title: 'DevOps & Scale', desc: 'Nginx reverse proxy with WebSocket support, scaled via PM2/Docker Compose. p95 latency under 500ms validated by k6.' }

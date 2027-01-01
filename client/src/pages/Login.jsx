@@ -226,7 +226,7 @@ export default function Login() {
                 <span style={{ color: '#FF6B35', fontSize: '12px' }}>◈</span> EMAIL
               </label>
               <input
-                {...register('email')}
+                {...register('email')} aria-label="Email"
                 type="text"
                 className="forge-input"
                 placeholder="> your@example.com"
@@ -247,7 +247,7 @@ export default function Login() {
                 <span style={{ color: '#FF6B35', fontSize: '12px' }}>⬡</span> PASSWORD
               </label>
               <input
-                {...register('password')}
+                {...register('password')} aria-label="Password"
                 type={showPassword ? 'text' : 'password'}
                 className="forge-input"
                 placeholder="> ••••••••"

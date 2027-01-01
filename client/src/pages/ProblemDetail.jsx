@@ -210,7 +210,7 @@ export default function ProblemDetail() {
         
         {/* Header Tabs */}
         <div className="flex border-b border-[var(--forge-border)] bg-[var(--forge-bg)]">
-          <Link to="/problems" className="flex items-center justify-center w-14 border-r border-[var(--forge-border)] text-[var(--forge-steel)] hover:text-[var(--forge-ember)] transition-colors hover:bg-[var(--forge-ember)]/10">
+          <Link to="/problems" aria-label="Back to problems" className="flex items-center justify-center w-14 border-r border-[var(--forge-border)] text-[var(--forge-steel)] hover:text-[var(--forge-ember)] transition-colors hover:bg-[var(--forge-ember)]/10">
             <ChevronLeft className="w-6 h-6" />
           </Link>
           <button 
@@ -398,6 +398,7 @@ export default function ProblemDetail() {
           <div className="flex items-center gap-3">
             <Code2 className="w-5 h-5 text-[var(--forge-ember)] drop-shadow-[0_0_5px_var(--forge-glow)]" />
             <select
+              aria-label="Programming language"
               value={language}
               onChange={handleLanguageChange}
               className="bg-transparent text-sm font-bold font-mono outline-none text-[var(--forge-white)] cursor-pointer py-1 border-b-2 border-transparent focus:border-[var(--forge-ember)] transition-colors"

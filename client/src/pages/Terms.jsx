@@ -1,5 +1,6 @@
 import React from 'react';
 import { useSEO } from '../hooks/useSEO.js';
+import { CONTACT_EMAIL } from '../config/contact.js';
 import { Mail } from 'lucide-react';
 
 export default function Terms() {
@@ -112,8 +113,8 @@ export default function Terms() {
             <p className="flex items-center gap-2">
               <Mail size={18} className="text-[var(--forge-ember)]" /> 
               For legal inquiries, contact:{' '}
-              <a href="mailto:legal@codearena.sbs" className="text-[var(--forge-white)] hover:text-[var(--forge-ember)] transition-colors">
-                legal@codearena.sbs
+              <a href={`mailto:${CONTACT_EMAIL}`} className="text-[var(--forge-white)] hover:text-[var(--forge-ember)] transition-colors">
+                {CONTACT_EMAIL}
               </a>
             </p>
           </section>

@@ -375,6 +375,7 @@ export default function Chatbot() {
                 }}
               >
                 <textarea
+                  aria-label="Message the AI assistant"
                   ref={inputRef}
                   id="chatbot-input"
                   value={input}

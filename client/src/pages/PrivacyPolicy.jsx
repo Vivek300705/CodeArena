@@ -1,5 +1,6 @@
 import React from 'react';
 import { useSEO } from '../hooks/useSEO.js';
+import { CONTACT_EMAIL } from '../config/contact.js';
 import { Mail } from 'lucide-react';
 
 export default function PrivacyPolicy() {
@@ -25,7 +26,7 @@ export default function PrivacyPolicy() {
             <ul className="list-disc pl-5 space-y-2">
               <li><strong>Account Information:</strong> Name, email, username, encrypted password, and profile data.</li>
               <li><strong>Platform Usage:</strong> Code submissions, battle history, ELO ranking.</li>
-              <li><strong>Technical Data:</strong> IP address, browser/device information, cookies.</li>
+              <li><strong>Technical Data:</strong> IP address, browser/device information.</li>
             </ul>
           </section>
 
@@ -33,27 +34,25 @@ export default function PrivacyPolicy() {
             <h2 className="text-2xl font-bold font-display text-[var(--forge-white)] mb-4">2. How We Use Data</h2>
             <p className="mb-4">We use your data to provide, improve, and secure the CodeArena platform:</p>
             <ul className="list-disc pl-5 space-y-2">
-              <li>Matchmaking and ELO calculation for coding battles.</li>
-              <li>Providing AI-powered feedback on your code submissions.</li>
-              <li>Analytics and platform improvements.</li>
+              <li>Running coding battles and calculating ELO.</li>
+              <li>Answering you in the AI assistant. Your messages, and the problem and code you have open, are sent to Google Gemini when you use it.</li>
+              <li>Fixing problems and improving the platform.</li>
               <li>Enforcing fair play and anti-cheat policies.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold font-display text-[var(--forge-white)] mb-4">3. Cookie Policy</h2>
-            <p className="mb-4">CodeArena uses cookies to enhance your experience:</p>
-            <ul className="list-disc pl-5 space-y-2">
-              <li><strong>Essential Cookies:</strong> Required for login and authentication.</li>
-              <li><strong>Analytics Cookies:</strong> Google Analytics for understanding platform usage.</li>
-              <li><strong>Preference Cookies:</strong> Saving your theme and editor settings.</li>
-            </ul>
+            <h2 className="text-2xl font-bold font-display text-[var(--forge-white)] mb-4">3. Cookies and Browser Storage</h2>
+            <p>
+              CodeArena does not use advertising or analytics cookies. Your browser stores your login so you stay signed in, 
+              and logging out removes it. If you sign in with Google or GitHub, those services may set their own cookies.
+            </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-bold font-display text-[var(--forge-white)] mb-4">4. Data Sharing</h2>
             <p className="mb-4">
-              <strong>We do NOT sell your data.</strong> We only share minimal data with service providers (e.g., hosting, analytics) 
+              <strong>We do NOT sell your data.</strong> We only share minimal data with service providers (hosting, database, sign-in, email, and the AI assistant) 
               and legal authorities if required by law.
             </p>
             <p>
@@ -63,7 +62,7 @@ export default function PrivacyPolicy() {
 
           <section>
             <h2 className="text-2xl font-bold font-display text-[var(--forge-white)] mb-4">5. User Rights</h2>
-            <p className="mb-4">You have the right to access, correct, delete, or port your data. You may also opt-out of marketing communications.</p>
+            <p className="mb-4">You have the right to access, correct, delete, or port your data. To do so, email us at the address below.</p>
           </section>
 
           <section>
@@ -74,7 +73,7 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-2xl font-bold font-display text-[var(--forge-white)] mb-4">7. Security</h2>
             <p className="mb-4">
-              We protect your data using HTTPS encryption, regular security audits, and strict access controls. 
+              We protect your data using HTTPS encryption, hashed passwords, and access controls. 
               Always use a strong, unique password for your account.
             </p>
           </section>
@@ -94,8 +93,8 @@ export default function PrivacyPolicy() {
             <p className="flex items-center gap-2">
               <Mail size={18} className="text-[var(--forge-ember)]" /> 
               For privacy-related inquiries, contact:{' '}
-              <a href="mailto:privacy@codearena.sbs" className="text-[var(--forge-white)] hover:text-[var(--forge-ember)] transition-colors">
-                privacy@codearena.sbs
+              <a href={`mailto:${CONTACT_EMAIL}`} className="text-[var(--forge-white)] hover:text-[var(--forge-ember)] transition-colors">
+                {CONTACT_EMAIL}
               </a>
             </p>
           </section>

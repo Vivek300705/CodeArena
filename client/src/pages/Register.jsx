@@ -298,7 +298,7 @@ export default function Register() {
                 <span style={{ color: '#FF6B35', fontSize: '12px' }}>⚔</span> USERNAME
               </label>
               <input
-                {...register('username')}
+                {...register('username')} aria-label="Username"
                 type="text"
                 className="forge-input"
                 style={{ paddingRight: '120px' }}
@@ -328,7 +328,7 @@ export default function Register() {
                 <span style={{ color: '#FF6B35', fontSize: '12px' }}>◈</span> EMAIL
               </label>
               <input
-                {...register('email')}
+                {...register('email')} aria-label="Email"
                 type="text"
                 className="forge-input"
                 placeholder="> your@example.com"
@@ -349,7 +349,7 @@ export default function Register() {
                 <span style={{ color: '#FF6B35', fontSize: '12px' }}>⬡</span> PASSWORD
               </label>
               <input
-                {...register('password')}
+                {...register('password')} aria-label="Password"
                 type="password"
                 className="forge-input"
                 placeholder="> ••••••••"
@@ -397,7 +397,7 @@ export default function Register() {
                 <span style={{ color: '#FF6B35', fontSize: '12px' }}>⬡</span> CONFIRM PASSWORD
               </label>
               <input
-                {...register('confirmPassword')}
+                {...register('confirmPassword')} aria-label="Confirm password"
                 type="password"
                 className="forge-input"
                 placeholder="> ••••••••"

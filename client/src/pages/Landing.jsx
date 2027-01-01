@@ -206,7 +206,7 @@ export default function Landing() {
             <div className="relative z-10">
               <h3 className="font-display font-black text-2xl mb-2 text-[var(--forge-white)] tracking-wide">CODE FORGE</h3>
               <p className="text-[var(--forge-steel)] text-base mb-4">
-                Multi-language editor. C++, Python, Java. Fast execution.
+                Multi-language editor. C++, Python, JavaScript. Fast execution.
               </p>
               <Link to="/problems">
                 <span className="text-[var(--forge-steel)] font-mono font-bold hover:underline">TRY EDITOR →</span>

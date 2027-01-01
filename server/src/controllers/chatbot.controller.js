@@ -174,7 +174,7 @@ export const handleChat = async (req, res) => {
 
     // First call — may trigger a function call
     let response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
       contents: contents,
       config: {
         systemInstruction: systemInstruction,
@@ -185,48 +185,37 @@ export const handleChat = async (req, res) => {
     });
 
     // Check if the model wants to call a function
-    const candidate = response.candidates?.[0];
-    const parts = candidate?.content?.parts || [];
-    const functionCall = parts.find(p => p.functionCall);
+    const calls = response.functionCalls ?? [];
 
-    if (functionCall) {
-      const { name, args } = functionCall.functionCall;
-
-      if (name === 'searchProblems') {
-        // Execute the search
-        const problems = await executeSearch(args || {});
-        const searchResults = formatSearchResults(problems);
-
-        // Add the function call and response to the conversation
-        contents.push({
-          role: 'model',
-          parts: [{ functionCall: { name, args: args || {} } }]
-        });
-
-        contents.push({
-          role: 'user',
-          parts: [{
-            functionResponse: {
-              name: name,
-              response: { result: searchResults }
-            }
-          }]
-        });
-
-        // Second call — model formulates the final response using search results
-        response = await ai.models.generateContent({
-          model: 'gemini-2.5-flash',
-          contents: contents,
-          config: {
-            systemInstruction: systemInstruction,
-            tools: [{
-              functionDeclarations: [searchProblemsTool],
-            }],
+    if (calls.length) {
+      // Send the model's turn back untouched: it carries a signature that Gemini requires.
+      contents.push(response.candidates[0].content);
+      contents.push({
+        role: 'user',
+        parts: await Promise.all(calls.map(async ({ id, name, args }) => ({
+          functionResponse: {
+            id,
+            name,
+            response: { result: formatSearchResults(await executeSearch(args || {})) }
           }
-        });
-      }
+        })))
+      });
+
+      // Second call: the model writes its answer from the results, without searching again
+      response = await ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents: contents,
+        config: {
+          systemInstruction: systemInstruction,
+          tools: [{
+            functionDeclarations: [searchProblemsTool],
+          }],
+          toolConfig: { functionCallingConfig: { mode: 'NONE' } },
+        }
+      });
     }
 
+    if (!response.text) throw new Error('Gemini sent an empty answer');
     res.json({ response: response.text });
   } catch (error) {
     logger.error({ err: error }, 'Error in chatbot controller');

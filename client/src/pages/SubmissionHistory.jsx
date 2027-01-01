@@ -66,6 +66,7 @@ export default function SubmissionHistory() {
             <Search className="h-4 w-4 text-zinc-500" />
           </div>
           <input
+            aria-label="Search submissions"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

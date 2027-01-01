@@ -155,7 +155,7 @@ function ForgotForm() {
                 <span style={{ color: '#FF6B35', fontSize: '12px' }}>◈</span> EMAIL
               </label>
               <input
-                {...register('email')}
+                {...register('email')} aria-label="Email"
                 type="email"
                 className="forge-input"
                 placeholder="> your@example.com"
@@ -241,7 +241,7 @@ function ResetForm() {
               </label>
               <div style={{ position: 'relative' }}>
                 <input
-                  {...register('password')}
+                  {...register('password')} aria-label="Password"
                   type={showPassword ? 'text' : 'password'}
                   className="forge-input"
                   placeholder="> ••••••••"
@@ -273,7 +273,7 @@ function ResetForm() {
                 <span style={{ color: '#FF6B35', fontSize: '12px' }}>◈</span> CONFIRM PASSWORD
               </label>
               <input
-                {...register('confirm')}
+                {...register('confirm')} aria-label="Confirm password"
                 type={showPassword ? 'text' : 'password'}
                 className="forge-input"
                 placeholder="> ••••••••"
