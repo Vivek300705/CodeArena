@@ -115,7 +115,7 @@ export const runCode = async (req, res, next) => {
         }
       } catch (execError) {
         const elapsed = Date.now() - start;
-        const errorMsg = execError.stderr || execError.stdout || execError.message;
+        const errorMsg = (execError.code !== 124 && execError.stderr) || execError.message;
 
         // Detect Docker connection failures
         const isDockerError =

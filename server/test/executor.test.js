@@ -127,7 +127,7 @@ test("each problem's own time limit decides", { skip }, async () => {
   // Uses 1.4 seconds of processor time, whatever the speed of the machine.
   const busy = { python: "import time\nwhile time.process_time() < 1.4: pass\nprint('done')", node: "const used = () => { const { user, system } = process.cpuUsage(); return user + system; };while (used() < 1.4e6);console.log('done')" };
   for (const [language, code] of Object.entries(busy)) {
-    await assert.rejects(run(language, code, ["\n"], 1000), { code: 124 }, language);
+    await assert.rejects(run(language, code, ["\n"], 1000), { code: 124, message: "Your program took longer than 1 second", stderr: "" }, language);
     assert.deepEqual(await run(language, code, ["\n"], 2000), ["done"], language);
   }
   const sleeps = "import time\ntime.sleep(1.5)\nprint('done')"; // waiting is not computing
@@ -136,6 +136,13 @@ test("each problem's own time limit decides", { skip }, async () => {
   const start = Date.now();
   await assert.rejects(run("python", ignores, ["\n"], 1000));
   assert.ok(Date.now() - start < 6000);
+});
+
+test("crashes leave no dump and say only what stopped them", { skip }, async () => {
+  const crash = "#include <stdio.h>\n#include <signal.h>\nint main(){puts(\"half\");fflush(stdout);raise(SIGSEGV);}";
+  await assert.rejects(run("c", crash), { message: "Program stopped with SIGSEGV", stderr: "" });
+  // 1 byte is the only limit that also stops hosts which hand dumps to a program.
+  assert.deepEqual(await run("python", "import resource as r\nprint(r.getrlimit(r.RLIMIT_CORE))"), ["(1, 1)"]);
 });
 
 test("a program cannot raise its own limits", { skip }, async () => {

@@ -220,7 +220,7 @@ async function boot() {
               }
               return { verdict: "Accepted", error: null, time: runtime };
             } catch (execError) {
-              const actualError = execError.stderr || execError.stdout || execError.message;
+              const actualError = (execError.code !== 124 && execError.stderr) || execError.message;
               
               // Detect Docker connection failures
               const isDockerError =

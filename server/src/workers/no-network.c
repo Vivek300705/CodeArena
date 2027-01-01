@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
@@ -38,6 +39,8 @@ int main(int argc, char **argv) {
   struct sock_fprog program = {sizeof(rules) / sizeof(rules[0]), rules};
 
   if (argc < 2) return 2;
+  // Hosts often hand crash dumps to a program, and then a limit of 0 is ignored. Only 1 means none (man 5 core).
+  setrlimit(RLIMIT_CORE, &(struct rlimit){1, 1});
   if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) || prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program)) {
     perror("no-network");
     return 126;

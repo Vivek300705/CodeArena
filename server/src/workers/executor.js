@@ -31,6 +31,8 @@ const normalizePathForDocker = (absolutePath) => {
     .replace(/\\/g, "/");
 };
 
+const seconds = (ms) => (ms === 1000 ? "1 second" : `${ms / 1000} seconds`);
+
 /**
  * Helper: Run a command (Docker or local) with timeout.
  */
@@ -49,7 +51,7 @@ const runCommandWrapper = (cmd, timeoutMs, options = {}) => {
       child.kill("SIGKILL");
       reject(Object.assign(new Error(message), { code, stdout, stderr }));
     };
-    const timer = setTimeout(() => fail("Time Limit Exceeded", 124), timeoutMs);
+    const timer = setTimeout(() => fail(`Your program ran for more than ${seconds(timeoutMs)}`, 124), timeoutMs);
 
     child.stdout.on("data", (data) => {
       stdout += data;
@@ -64,8 +66,8 @@ const runCommandWrapper = (cmd, timeoutMs, options = {}) => {
 
     child.on("error", (err) => fail(err.message, err.code));
     child.on("close", (code, signal) => {
-      // 152 is how a shell reports SIGXCPU, sent when the CPU limit runs out.
-      if (signal === "SIGXCPU" || code === 152) return fail("Time Limit Exceeded", 124);
+      // Sent when the CPU limit runs out.
+      if (signal === "SIGXCPU") return fail(`Your program took longer than ${seconds(options.timeLimit)}`, 124);
       if (code !== 0) return fail(`Program stopped with ${signal || `code ${code}`}`, code ?? 1);
       if (isDone) return;
       isDone = true;
@@ -118,7 +120,9 @@ const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeLimit, 
   const run = async (command, cwd, ms, limits) => {
     if (!isolate) return runCommandWrapper(command, ms, { cwd });
     try {
-      return await runCommandWrapper(`ulimit ${limits} && ${NO_NETWORK} ${command}`, ms, {
+      // exec replaces the shell, which would add its own line about a crash to the player's errors.
+      return await runCommandWrapper(`ulimit ${limits} && exec ${NO_NETWORK} ${command}`, ms, {
+        timeLimit,
         cwd,
         uid,
         gid: uid,
@@ -153,7 +157,7 @@ const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeLimit, 
   const cpu = Math.max(1, Math.ceil(timeLimit / 1000)) + (lang.startupCpu ?? 0);
   // The soft limit sends SIGXCPU, which tells a timeout from a crash. The hard one stops programs that ignore it.
   const start = Date.now();
-  const result = await run(`${lang.run} < input.txt`, tcDir, timeoutMs, `-c 0 -u 128 -f 65536${memory} && ulimit -S -t ${cpu} && ulimit -H -t ${cpu + 1}`);
+  const result = await run(`${lang.run} < input.txt`, tcDir, timeoutMs, `-u 128 -f 65536${memory} && ulimit -S -t ${cpu} && ulimit -H -t ${cpu + 1}`);
   return { ...result, runtime: Date.now() - start };
 };
 
