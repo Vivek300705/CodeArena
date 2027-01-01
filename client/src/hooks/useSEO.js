@@ -42,14 +42,17 @@ export function useSEO({ title, description, exact = false }) {
       _updateMeta('twitter:description', description, 'property');
     }
 
-    // Since this is a SPA, we could also update canonical tag if needed
+    // One address per page, without the query string, the trailing slash or Render's own domain.
+    const url = `https://codearena.sbs${window.location.pathname.replace(/\/+$/, '') || '/'}`;
+    _updateMeta('og:url', url, 'property');
+    _updateMeta('twitter:url', url, 'property');
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', window.location.href);
+    canonical.setAttribute('href', url);
 
     return () => {
       // Optional: don't necessarily reset on unmount to prevent flickering during fast navigation

@@ -5,11 +5,11 @@ import { ChevronDown } from 'lucide-react';
 const faqs = [
   {
     q: "What is CodeArena?",
-    a: "A platform for real-time 1v1 coding battles where two developers race to solve the same problem. First correct solution wins."
+    a: "A platform for real-time 1v1 coding battles where two developers race through the same three problems. You score points for each one you solve, with a bonus for solving it first, and the highest score wins."
   },
   {
     q: "How does matchmaking work?",
-    a: "We use an ELO-based system to match you with opponents of similar skill level. You can also create private rooms to battle specific friends."
+    a: "Create a match on the Duel page and send its code to your opponent. The battle starts for both of you as soon as they enter it."
   },
   {
     q: "What programming languages are supported?",
@@ -29,7 +29,7 @@ const faqs = [
   },
   {
     q: "Can I battle my friends?",
-    a: "Yes! Create a custom private room, share the link with your friend, choose a topic, and start battling."
+    a: "Yes! Create a match on the Duel page, send your friend the match code, and start battling."
   },
   {
     q: "Is CodeArena free to use?",
@@ -45,7 +45,7 @@ const faqs = [
   },
   {
     q: "What happens if my internet disconnects during a battle?",
-    a: "If you disconnect, the battle is paused briefly. If you cannot reconnect within the time limit, the battle may be forfeited."
+    a: "The battle keeps running, so reconnect as soon as you can. Your score is kept. A battle ends when a player solves all three problems, when a player leaves, or after 60 minutes."
   },
   {
     q: "How do I climb the leaderboard?",

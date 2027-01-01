@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useSEO } from '../hooks/useSEO.js';
 import ForgeButton from '../components/ForgeButton.jsx';
 import ForgeCard from '../components/ForgeCard.jsx';
-import { Mail, MessageSquare, Shield, Scale, Twitter, Linkedin, Github, MessageCircle } from 'lucide-react';
+import { Mail, MessageSquare, Shield, Scale, Linkedin, Github } from 'lucide-react';
 
 export default function Contact() {
   useSEO({
@@ -175,17 +175,11 @@ export default function Contact() {
             {/* Social Links */}
             <div className="pt-8 flex items-center gap-4">
               <span className="text-[var(--forge-steel)] font-bold uppercase tracking-wider text-sm mr-2">Follow Us:</span>
-              <a href="#" className="p-3 bg-[var(--forge-panel)] border border-[var(--forge-border)] rounded-full text-[var(--forge-white)] hover:text-[var(--forge-ember)] hover:border-[var(--forge-ember)] transition-all">
-                <Twitter size={20} />
-              </a>
-              <a href="#" className="p-3 bg-[var(--forge-panel)] border border-[var(--forge-border)] rounded-full text-[var(--forge-white)] hover:text-[var(--forge-ember)] hover:border-[var(--forge-ember)] transition-all">
+              <a href="https://linkedin.com/in/vivek-kumar-sulaniya" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="p-3 bg-[var(--forge-panel)] border border-[var(--forge-border)] rounded-full text-[var(--forge-white)] hover:text-[var(--forge-ember)] hover:border-[var(--forge-ember)] transition-all">
                 <Linkedin size={20} />
               </a>
-              <a href="#" className="p-3 bg-[var(--forge-panel)] border border-[var(--forge-border)] rounded-full text-[var(--forge-white)] hover:text-[var(--forge-ember)] hover:border-[var(--forge-ember)] transition-all">
+              <a href="https://github.com/Vivek300705/CodeArena" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="p-3 bg-[var(--forge-panel)] border border-[var(--forge-border)] rounded-full text-[var(--forge-white)] hover:text-[var(--forge-ember)] hover:border-[var(--forge-ember)] transition-all">
                 <Github size={20} />
-              </a>
-              <a href="#" className="p-3 bg-[var(--forge-panel)] border border-[var(--forge-border)] rounded-full text-[var(--forge-white)] hover:text-[var(--forge-ember)] hover:border-[var(--forge-ember)] transition-all">
-                <MessageCircle size={20} />
               </a>
             </div>
 
