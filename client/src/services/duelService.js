@@ -15,11 +15,6 @@ export const getDuel = async (id) => {
   return response.data.data;
 };
 
-export const triggerPowerup = async (id, powerupType) => {
-  const response = await api.post(`/api/v1/duel/${id}/powerup`, { powerupType });
-  return response.data;
-};
-
 export const getDuelHistory = async () => {
   const response = await api.get('/api/v1/duel/history');
   return response.data.data;

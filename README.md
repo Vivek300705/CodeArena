@@ -54,7 +54,7 @@
 | Feature | Description |
 |---|---|
 | 🏟️ **Practice Arena** | Algorithm problems with difficulty filters, tag search, and pagination |
-| ⚔️ **Real-time Duels** | 1v1 matches with 3 problems, live scoring, ELO rating, and powerups |
+| ⚔️ **Real-time Duels** | 1v1 matches with 3 problems, live scoring and ELO rating |
 | 🌍 **Multi-language Judge** | C++, Python, Java, Node.js, C, Go, Rust in isolated Docker containers |
 | 📝 **Monaco Editor** | Syntax highlighting, language boilerplates, smooth cursor experience |
 | ⚡ **Live Verdicts** | Results pushed via Socket.io with polling fallback |
@@ -315,13 +315,6 @@ Player 1                          Player 2
 | 🧼 Clean solve (no wrong attempts) | `+30 pts` |
 | ⏱️ Time penalty | `−2 pts/min` |
 | ❌ Wrong answer | `−20 pts` |
-
-### 🔮 Powerups
-
-| Powerup | Effect |
-|---|---|
-| 🔇 **Jam Sensor** | Freeze opponent's editor temporarily |
-| ⚡ **Overclock** | Receive a hint for the current problem |
 
 ---
 

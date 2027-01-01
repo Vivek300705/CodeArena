@@ -4,9 +4,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Send, Clock, Cpu, CheckCircle, XCircle, AlertCircle, Code2, Terminal, Loader2, Zap, Swords, Ban, Shield
+  Send, Clock, Cpu, CheckCircle, XCircle, AlertCircle, Code2, Terminal, Loader2, Swords, Ban
 } from 'lucide-react';
-import { getDuel, triggerPowerup, cancelDuel } from '../services/duelService.js';
+import { getDuel, cancelDuel } from '../services/duelService.js';
 import { submitCode, getSubmissionById } from '../services/problemService.js';
 import { useSocket } from '../hooks/useSocket.js';
 import { socketService } from '../services/socketService.js';
@@ -195,14 +195,6 @@ export default function DuelArena() {
     }
   };
 
-  const handleUsePowerup = async (type) => {
-    try {
-      await triggerPowerup(id, type);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   const executeCancelDuel = async () => {
     setCancelConfirm(false);
     try {
@@ -362,19 +354,6 @@ export default function DuelArena() {
               TARGET_DATA_CORRUPTED
             </div>
           )}
-
-          {/* Powerups */}
-          <div className="mt-10 pt-8 border-t border-[var(--forge-border)]">
-             <h3 className="text-[10px] font-black tracking-widest text-[var(--forge-dim)] mb-4 uppercase font-display">Combat Utilities</h3>
-             <div className="flex gap-3">
-                 <button onClick={() => handleUsePowerup('freeze')} className="flex items-center gap-2 px-4 py-2 border border-[#0ea5e9]/30 bg-[#0ea5e9]/10 text-[#0ea5e9] hover:bg-[#0ea5e9]/20 transition-colors shadow-[0_0_10px_rgba(14,165,233,0.15)] font-mono text-sm uppercase tracking-wider">
-                   <Shield className="w-4 h-4" /> Jam Sensor
-                 </button>
-                 <button onClick={() => handleUsePowerup('hint')} className="flex items-center gap-2 px-4 py-2 border border-[var(--forge-ember)]/30 bg-[var(--forge-ember)]/10 text-[var(--forge-ember)] hover:bg-[var(--forge-ember)]/20 transition-colors shadow-[0_0_10px_rgba(249,115,22,0.15)] font-mono text-sm uppercase tracking-wider">
-                   <Zap className="w-4 h-4" /> Overclock
-                 </button>
-             </div>
-          </div>
         </div>
       </div>
 
