@@ -5,7 +5,7 @@ import { refreshAccessToken } from "../controllers/refreshToken.js";
 import { logoutUser } from "../controllers/logoutUser.js";
 import { socialLogin } from "../controllers/socialLogin.js";
 import auth from "../middleware/auth.js";
-import authRateLimit from "../middleware/authRateLimit.js";
+import authRateLimit, { forgotPasswordRateLimits, registerRateLimit } from "../middleware/authRateLimit.js";
 import { escapeRegExp } from "../utils/escapeRegExp.js";
 import { validate } from "../middleware/validate.js";
 import {
@@ -35,13 +35,13 @@ router.get("/check-username", async (req, res, next) => {
   }
 });
 
-router.post("/register", validate(registerSchema), registerUser);
+router.post("/register", registerRateLimit, validate(registerSchema), registerUser);
 
 router.post("/login", authRateLimit, validate(loginSchema), loginUser);
 
 router.post("/social-login", socialLogin);
 
-router.post("/forgotpassword", forgotPassword);
+router.post("/forgotpassword", forgotPasswordRateLimits, forgotPassword);
 
 router.put("/resetpassword/:token", authRateLimit, resetPassword);
 

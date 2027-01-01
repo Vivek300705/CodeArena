@@ -23,4 +23,7 @@ const refreshTokenSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+refreshTokenSchema.index({ token: 1 });
+refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 }); // MongoDB deletes expired logins
+
 export default mongoose.model("RefreshToken", refreshTokenSchema);

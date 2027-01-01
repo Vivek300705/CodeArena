@@ -19,7 +19,7 @@ export const incCacheMiss = () => counters.cacheMisses++;
 /**
  * @desc  Detailed system metrics (JSON)
  * @route GET /metrics
- * @access Public (no secrets exposed)
+ * @access Admin
  */
 export const metricsHandler = async (req, res) => {
   // ── Redis info ─────────────────────────────────────────────────────────────

@@ -122,6 +122,8 @@ export const triggerPowerup = async (req, res, next) => {
     const { powerupType } = req.body;
     const userId = req.user.userId;
 
+    if (!["freeze", "hint"].includes(powerupType)) throw new AppError("Unknown power-up", 400);
+
     const activeMatch = await matchEngine.getMatch(id);
     if (!activeMatch) {
       return res.status(400).json({ success: false, message: "Duel is not active" });
@@ -129,7 +131,7 @@ export const triggerPowerup = async (req, res, next) => {
 
     // Here we would handle the powerup (store in redis or DB logs)
     // For now simply log it
-    await Duel.findByIdAndUpdate(id, {
+    const used = await Duel.updateOne({ _id: id, "players.user": userId }, {
       $push: {
         logs: {
           message: `${userId} used powerup: ${powerupType}`,
@@ -137,6 +139,7 @@ export const triggerPowerup = async (req, res, next) => {
         },
       },
     });
+    if (!used.matchedCount) throw new AppError("You are not in this duel", 403);
 
     res.status(200).json({
       success: true,

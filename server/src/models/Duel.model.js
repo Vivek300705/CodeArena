@@ -61,4 +61,6 @@ const DuelSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+DuelSchema.index({ "players.user": 1 });
+
 export default mongoose.model("Duel", DuelSchema);

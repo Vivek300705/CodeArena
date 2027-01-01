@@ -66,6 +66,9 @@
     <!-- Entrance animations start at opacity 0; show the prerendered text when scripts are off -->
     <noscript><style>#root [style*="opacity:0"] { opacity: 1 !important; transform: none !important; }</style></noscript>
 
+    <!-- Stay blank inside another site's frame, so nobody can trick visitors into clicking here -->
+    <script>if (self !== top) document.documentElement.style.display = "none";</script>
+
     <!-- Three.js & GSAP -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>

@@ -1,4 +1,4 @@
-import { admin, isFirebaseAdminInitialized } from "../config/firebase.js";
+import { firebaseAuth } from "../config/firebase.js";
 import User from "../models/User.model.js";
 import jwt from "jsonwebtoken";
 import RefreshToken from "../models/RefreshToken.js";
@@ -11,7 +11,7 @@ export const socialLogin = async (req, res) => {
       return res.status(400).json({ success: false, message: "ID token is required" });
     }
 
-    if (!isFirebaseAdminInitialized) {
+    if (!firebaseAuth) {
       // For development without credentials, we might reject or allow a mock if we want
       return res.status(500).json({ 
         success: false, 
@@ -20,7 +20,7 @@ export const socialLogin = async (req, res) => {
     }
 
     // Verify token with Firebase Admin
-    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    const decodedToken = await firebaseAuth.verifyIdToken(idToken);
     
     if (!decodedToken) {
       return res.status(401).json({ success: false, message: "Invalid Firebase token" });
@@ -33,12 +33,7 @@ export const socialLogin = async (req, res) => {
     }
 
     // Check if user exists
-    let user = await User.findOne({ 
-      $or: [
-        { firebaseUid: uid },
-        { email: email }
-      ]
-    });
+    let user = (await User.findOne({ firebaseUid: uid })) || (await User.findOne({ email }));
 
     // Anyone can claim an unverified address, so it must not open someone else's account.
     if (user && user.firebaseUid !== uid && !emailVerified) {
@@ -66,10 +61,15 @@ export const socialLogin = async (req, res) => {
         avatarUrl: picture,
         role: "contestant" // Default role
       });
-    } else if (!user.firebaseUid) {
-      // Link existing account to Firebase
+    } else if (user.firebaseUid !== uid) {
+      // Sign-up never proves who owns an email, but this login does. Whoever made the
+      // account may be someone else, so their password and open sessions stop working.
       user.firebaseUid = uid;
+      user.passwordHash = undefined;
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpire = undefined;
       if (!user.avatarUrl) user.avatarUrl = picture;
+      await RefreshToken.updateMany({ userId: user._id }, { revoked: true });
       await user.save();
     }
 

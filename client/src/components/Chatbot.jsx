@@ -106,12 +106,12 @@ export default function Chatbot() {
         ctxLanguage
       );
       setMessages((prev) => [...prev, { role: 'model', text: response }]);
-    } catch {
+    } catch (err) {
       setMessages((prev) => [
         ...prev,
         {
           role: 'model',
-          text: '⚠️ Something went wrong. Please try again later.',
+          text: err.response?.status === 429 ? '⚠️ Too many messages. Please try again in a few minutes.' : '⚠️ Something went wrong. Please try again later.',
         },
       ]);
     } finally {

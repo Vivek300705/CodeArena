@@ -127,7 +127,7 @@ const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeoutMs }
     } catch (err) {
       fs.rmSync(buildDir, { recursive: true, force: true }); // so the next test reports the same error
       if (err.code === 124) err.message = "Compilation took too long";
-      throw Object.assign(err, { code: 1 });
+      throw Object.assign(err, { code: 1, isCompileError: true });
     }
   }
   // Without this, Node applies our own package.json ("type": "module") and every `require` fails.

@@ -281,7 +281,7 @@ OpenAPI JSON →  http://localhost:8000/api-docs.json
 | `POST` | `/api/v1/duel/challenge` | Create a duel | 🔑 Auth |
 | `POST` | `/api/v1/duel/accept` | Join a duel | 🔑 Auth |
 | `GET` | `/health` | Health check | 🌐 Public |
-| `GET` | `/metrics` | System metrics | 🌐 Public |
+| `GET` | `/metrics` | System metrics | 🔴 Admin |
 
 ---
 

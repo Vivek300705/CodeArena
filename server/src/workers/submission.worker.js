@@ -9,7 +9,7 @@ import Submission from "../models/submission.model.js";
 import Problem from "../models/Problem.model.js";
 import logger from "../config/logger.js";
 import { executeCode } from "./executor.js";
-import { sameOutput } from "../utils/judge.js";
+import { playerError, sameOutput } from "../utils/judge.js";
 
 import dotenv from "dotenv";
 import connectDB from "../config/db_config.js";
@@ -212,7 +212,7 @@ async function boot() {
               });
               
               if (stderr.trim()) {
-                return { verdict: "Runtime Error", error: stderr.trim().substring(0, 1000), time: runtime };
+                return { verdict: "Runtime Error", error: playerError(tc, stderr.trim()), time: runtime };
               }
               if (!sameOutput(stdout, tc.output)) {
                 return { verdict: "Wrong Answer", error: null, time: runtime };
@@ -238,7 +238,10 @@ async function boot() {
               }
 
               const verdict = execError.code === 124 ? "Time Limit Exceeded" : "Runtime Error";
-              return { verdict, error: actualError ? actualError.substring(0, 1000) : "Unknown Error", time: Date.now() - start };
+              const shown = execError.isCompileError
+                ? actualError.substring(0, 1000)
+                : playerError(tc, actualError || "Unknown Error", execError.message);
+              return { verdict, error: shown, time: Date.now() - start };
             }
           }));
 

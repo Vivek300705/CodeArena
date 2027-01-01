@@ -10,6 +10,8 @@ import logger from "./config/logger.js";
 import requestLogger from "./middleware/requestLogger.js";
 import connectDB from "./config/db_config.js";
 import redisClient from "./config/redis.js";
+import auth from "./middleware/auth.js";
+import { adminOnly } from "./middleware/admin.js";
 import globalRateLimit from "./middleware/globalRateLimit.js";
 import { swaggerSpec } from "./config/swagger.js";
 import { metricsHandler } from "./controllers/metrics.controller.js";
@@ -80,7 +82,7 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.get("/metrics", metricsHandler);
+app.get("/metrics", auth, adminOnly, metricsHandler);
 
 app.use(
   "/api-docs",
