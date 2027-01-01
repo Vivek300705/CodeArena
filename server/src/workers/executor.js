@@ -12,13 +12,13 @@ const python = isWindows ? "python" : "python3";
 // Direct-mode commands. Compilers run in <run>/build, programs in <run>/tc_N.
 const main = `"${path.join("..", "build", "main")}"`;
 const LANGUAGES = {
-  cpp: { compile: "g++ solution.cpp -O2 -o main", run: main, cpu: 2, capMemory: true },
-  c: { compile: "gcc solution.c -O2 -o main -lm", run: main, cpu: 2, capMemory: true },
-  rust: { compile: "rustc -o main solution.rs", run: main, cpu: 2, capMemory: true },
-  go: { compile: "go build -o main solution.go", run: main, cpu: 2 },
-  java: { compile: "javac solution.java", run: `java -cp "${path.join("..", "build")}" solution`, cpu: 4 },
-  python: { run: `${python} solution.py`, cpu: 10, capMemory: true },
-  node: { run: "node solution.js", cpu: 10 },
+  cpp: { compile: "g++ solution.cpp -O2 -o main", run: main, capMemory: true },
+  c: { compile: "gcc solution.c -O2 -o main -lm", run: main, capMemory: true },
+  rust: { compile: "rustc -o main solution.rs", run: main, capMemory: true },
+  go: { compile: "go build -o main solution.go", run: main },
+  java: { compile: "javac solution.java", run: `java -cp "${path.join("..", "build")}" solution`, startupCpu: 2 },
+  python: { run: `${python} solution.py`, capMemory: true },
+  node: { run: "node solution.js" },
 };
 
 /**
@@ -92,7 +92,7 @@ let nextUid = 20000;
  * user with an empty environment and no network: it cannot read our secrets or other players' runs.
  * shortcut: a shared CPU and kernel, use a separate sandbox service for real traffic.
  */
-const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeoutMs }) => {
+const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeLimit, timeoutMs }) => {
   const isolate = !isWindows;
   if (isolate && process.getuid() !== 0) {
     throw new Error("Refusing to run user code: direct execution must start as root so it can drop to a throwaway user.");
@@ -148,9 +148,12 @@ const executeDirectly = async ({ lang, tcDir, fileName, memoryLimit, timeoutMs }
   own(tcDir);
 
   const memory = lang.capMemory ? ` -v ${(memoryLimit || 256) * 1024}` : "";
-  // Only the CPU limit is soft: reaching it sends SIGXCPU, which tells a timeout from a crash.
+  // Counts the program's own processor time, so a busy server doesn't fail anyone.
+  // shortcut: Linux counts whole seconds, so 1500 ms allows 2. Measure it ourselves if that ever matters.
+  const cpu = Math.max(1, Math.ceil(timeLimit / 1000)) + (lang.startupCpu ?? 0);
+  // The soft limit sends SIGXCPU, which tells a timeout from a crash. The hard one stops programs that ignore it.
   const start = Date.now();
-  const result = await run(`${lang.run} < input.txt`, tcDir, timeoutMs, `-u 128 -f 65536${memory} && ulimit -S -t ${lang.cpu}`);
+  const result = await run(`${lang.run} < input.txt`, tcDir, timeoutMs, `-c 0 -u 128 -f 65536${memory} && ulimit -S -t ${cpu} && ulimit -H -t ${cpu + 1}`);
   return { ...result, runtime: Date.now() - start };
 };
 
@@ -160,7 +163,7 @@ let lastRun = Promise.resolve();
 /**
  * Execute code using Docker (default) or directly (if USE_DOCKER=false).
  */
-export async function executeCode({ language, tcDir, fileName, memoryLimit, timeoutMs = 15000 }) {
+export async function executeCode({ language, tcDir, fileName, memoryLimit, timeLimit = 1000, timeoutMs = 15000 }) {
   const lang = Object.hasOwn(LANGUAGES, language) && LANGUAGES[language];
   if (!lang) throw new Error(`Unsupported language: ${language}`);
 
@@ -171,7 +174,7 @@ export async function executeCode({ language, tcDir, fileName, memoryLimit, time
   }
 
   logger.info(`Executing directly (No Docker) for ${fileName}...`);
-  const thisRun = lastRun.then(() => executeDirectly({ lang, tcDir, fileName, memoryLimit, timeoutMs }));
+  const thisRun = lastRun.then(() => executeDirectly({ lang, tcDir, fileName, memoryLimit, timeLimit, timeoutMs }));
   lastRun = thisRun.catch(() => {});
   return thisRun;
 }

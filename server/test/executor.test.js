@@ -19,7 +19,7 @@ after(() => fs.rmSync(root, { recursive: true, force: true }));
 
 const EXT = { cpp: "cpp", c: "c", java: "java", python: "py", node: "js", go: "go", rust: "rs" };
 let n = 0;
-const run = async (language, code, inputs = ["2 3\n"]) => {
+const run = async (language, code, inputs = ["2 3\n"], timeLimit = undefined) => {
   const dir = path.join(root, `run_${n++}`);
   const out = [];
   for (const [i, input] of inputs.entries()) {
@@ -28,7 +28,7 @@ const run = async (language, code, inputs = ["2 3\n"]) => {
     const fileName = `solution.${EXT[language]}`;
     fs.writeFileSync(path.join(tcDir, fileName), code);
     fs.writeFileSync(path.join(tcDir, "input.txt"), input);
-    out.push((await executeCode({ language, tcDir, fileName, memoryLimit: 256 })).stdout.trim());
+    out.push((await executeCode({ language, tcDir, fileName, memoryLimit: 256, timeLimit })).stdout.trim());
   }
   return out;
 };
@@ -121,6 +121,21 @@ test("endless loops, endless output and crashes fail", { skip }, async () => {
   await assert.rejects(run("python", "while True: print('x'*9999)"), /Output Limit/);
   await assert.rejects(run("c", "#include <stdlib.h>\nint main(){abort();}"));
   await assert.rejects(run("cpp", "int main(){ oops }"), (e) => /oops/.test(e.stderr));
+});
+
+test("each problem's own time limit decides", { skip }, async () => {
+  // Uses 1.4 seconds of processor time, whatever the speed of the machine.
+  const busy = { python: "import time\nwhile time.process_time() < 1.4: pass\nprint('done')", node: "const used = () => { const { user, system } = process.cpuUsage(); return user + system; };while (used() < 1.4e6);console.log('done')" };
+  for (const [language, code] of Object.entries(busy)) {
+    await assert.rejects(run(language, code, ["\n"], 1000), { code: 124 }, language);
+    assert.deepEqual(await run(language, code, ["\n"], 2000), ["done"], language);
+  }
+  const sleeps = "import time\ntime.sleep(1.5)\nprint('done')"; // waiting is not computing
+  assert.deepEqual(await run("python", sleeps, ["\n"], 1000), ["done"]);
+  const ignores = "import signal\nsignal.signal(signal.SIGXCPU, signal.SIG_IGN)\nwhile True: pass";
+  const start = Date.now();
+  await assert.rejects(run("python", ignores, ["\n"], 1000));
+  assert.ok(Date.now() - start < 6000);
 });
 
 test("a program cannot raise its own limits", { skip }, async () => {

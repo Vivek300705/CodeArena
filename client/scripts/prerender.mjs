@@ -25,6 +25,7 @@ function toMarkdown(html) {
       return label ? ` [${label.replace(/[[\]]/g, '').trim()}](${new URL(url, SITE)}) ` : '';
     })
     .replace(/<li\b[^>]*>/g, '\n- ')
+    .replace(/<sup\b[^>]*>/g, '^').replace(/<\/?code\b[^>]*>/g, '`').replace(/<\/?strong\b[^>]*>/g, '**') // 10<sup>4</sup> must not become 104
     .replace(/<br\s*\/?>|<\/?(p|div|section|ul|ol|button|label)\b[^>]*>/g, '\n')
     .replace(/<\/(span|option)>/g, ' ')
     .replace(/<[^>]+>/g, '')

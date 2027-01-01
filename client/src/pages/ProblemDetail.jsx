@@ -11,6 +11,7 @@ import { getProblemById, submitCode, getSubmissionById, runCode } from '../servi
 import { useSocket } from '../hooks/useSocket.js';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
 import ForgeButton from '../components/ForgeButton.jsx';
+import ProblemText from '../components/ProblemText.jsx';
 import { judgedLanguages, starterCode } from '../utils/languages.js';
 import { useProblemContextStore } from '../store/useProblemContextStore.js';
 
@@ -52,7 +53,7 @@ export default function ProblemDetail() {
   
   const [activeTab, setActiveTab] = useState('description');
 
-  useSEO({ title: problem ? problem.title : 'Forge', description: problem ? problem.description?.substring(0, 150) + '...' : 'Solve algorithms on CodeArena.' });
+  useSEO({ title: problem ? problem.title : 'Forge', description: problem ? problem.description?.replace(/\*\*|`/g, '').substring(0, 150) + '...' : 'Solve algorithms on CodeArena.' });
 
   const [language, setLanguage] = useState('javascript');
   const [code, setCode] = useState(DEFAULT_CODE['javascript']);
@@ -255,9 +256,7 @@ export default function ProblemDetail() {
                 </div>
 
                 <div className="prose prose-invert max-w-none text-zinc-300 font-ui text-base leading-relaxed">
-                  {(problem.description || '').split('\n\n').map((paragraph, i) => (
-                    <p key={i} className="mb-4">{paragraph}</p>
-                  ))}
+                  <ProblemText text={problem.description} />
 
                   {(problem.examples || []).length > 0 && (
                     <div className="mt-10 space-y-6">
@@ -276,7 +275,7 @@ export default function ProblemDetail() {
                   <div className="flex gap-4 mt-10 pt-6 border-t border-[var(--forge-border)]">
                     <div className="flex items-center gap-3">
                       <Clock className="text-[var(--forge-dim)] w-4 h-4" />
-                      <span className="text-[var(--forge-steel)] font-mono text-xs">Limit: {problem.timeLimit}s</span>
+                      <span className="text-[var(--forge-steel)] font-mono text-xs">Limit: {problem.timeLimit / 1000}s</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <Cpu className="text-[var(--forge-dim)] w-4 h-4" />

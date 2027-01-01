@@ -12,6 +12,7 @@ import { useSocket } from '../hooks/useSocket.js';
 import { socketService } from '../services/socketService.js';
 import { useAuthStore } from '../store/useAuthStore.js';
 import ForgeButton from '../components/ForgeButton.jsx';
+import ProblemText from '../components/ProblemText.jsx';
 import { judgedLanguages, starterCode } from '../utils/languages.js';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
 import toast from 'react-hot-toast';
@@ -328,9 +329,7 @@ export default function DuelArena() {
               </div>
 
               <div className="prose prose-invert max-w-none text-zinc-300 font-ui text-base leading-relaxed">
-                {(activeProblem.description || '').split('\n\n').map((paragraph, i) => (
-                    <p key={i} className="mb-4">{paragraph}</p>
-                ))}
+                <ProblemText text={activeProblem.description} />
 
                 {(activeProblem.examples || []).length > 0 && (
                   <div className="mt-10 space-y-6">
@@ -350,7 +349,7 @@ export default function DuelArena() {
               <div className="grid grid-cols-2 gap-4 mt-10 pt-6 border-t border-[var(--forge-border)]">
                 <div className="flex items-center gap-3">
                   <Clock className="text-[var(--forge-dim)] w-4 h-4" />
-                  <span className="text-[var(--forge-steel)] font-mono text-xs">Limit: {activeProblem?.timeLimit || 1}s</span>
+                  <span className="text-[var(--forge-steel)] font-mono text-xs">Limit: {(activeProblem?.timeLimit || 1000) / 1000}s</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Cpu className="text-[var(--forge-dim)] w-4 h-4" />
@@ -384,7 +383,7 @@ export default function DuelArena() {
         
         {/* Editor Toolbar */}
         <div className="min-h-16 shrink-0 py-2 border-b border-[var(--forge-border)] bg-[var(--forge-bg)] flex flex-wrap items-center justify-between gap-2 px-6 z-10 shadow-md">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Code2 className="w-5 h-5 text-[var(--forge-ember)] drop-shadow-[0_0_5px_var(--forge-glow)]" />
             <select
               value={language}

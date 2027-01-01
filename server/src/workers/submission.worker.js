@@ -208,6 +208,7 @@ async function boot() {
                 tcDir,
                 fileName,
                 memoryLimit: problem.memoryLimit,
+                timeLimit: problem.timeLimit,
                 timeoutMs: 15000
               });
               
