@@ -89,7 +89,7 @@ test("stored logins are hashed, and older ones still renew", () => {
   assert.notEqual(hashToken("abc"), "abc");
 });
 
-test("unexpected errors hide their details, expected ones explain themselves", () => {
+test("unexpected errors hide their details, expected ones explain themselves", async () => {
   const answer = (err) => {
     const out = {};
     const res = { status: (s) => { out.status = s; return res; }, json: (b) => { out.message = b.message; } };
@@ -98,6 +98,9 @@ test("unexpected errors hide their details, expected ones explain themselves", (
   };
   assert.doesNotMatch(answer(new Error("connect db.internal:27017")).message, /internal/);
   assert.deepEqual(answer(Object.assign(new Error("No"), { statusCode: 403 })), { status: 403, message: "No" });
+  const bad = (query) => Problem.findOne(query).then(assert.fail, answer);
+  assert.deepEqual(await bad({ _id: "two-sum" }), { status: 404, message: "Problem not found" });
+  assert.deepEqual(await bad({ timeLimit: "abc" }), { status: 400, message: "Invalid timeLimit" });
   const duplicate = Object.assign(new Error("E11000 collection: codearena.problems"), { code: 11000, keyPattern: { title: 1 } });
   assert.deepEqual(answer(duplicate), { status: 409, message: "That title is already taken" });
 });

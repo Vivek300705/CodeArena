@@ -256,7 +256,7 @@ export default function DuelArena() {
   );
 
   return (
-    <div className="h-[calc(100vh-64px)] flex flex-col md:flex-row bg-[var(--forge-bg)] font-ui overflow-hidden">
+    <div className="md:h-[calc(100vh-64px)] flex flex-col md:flex-row bg-[var(--forge-bg)] font-ui md:overflow-hidden">
       
       {/* ── LEFT PANEL: ARENA STATUS & PROBLEM ── */}
       <div className="w-full md:w-[40%] flex flex-col border-r border-[var(--forge-border)] bg-[var(--forge-panel)] z-10 relative">
@@ -380,10 +380,10 @@ export default function DuelArena() {
       </div>
 
       {/* ── RIGHT PANEL: EDITOR ── */}
-      <div className="w-full md:w-[60%] flex flex-col relative bg-[#0D1117]">
+      <div className="w-full h-[75vh] md:h-auto md:w-[60%] flex flex-col relative bg-[#0D1117]">
         
         {/* Editor Toolbar */}
-        <div className="h-16 border-b border-[var(--forge-border)] bg-[var(--forge-bg)] flex items-center justify-between px-6 z-10 shadow-md">
+        <div className="min-h-16 shrink-0 py-2 border-b border-[var(--forge-border)] bg-[var(--forge-bg)] flex flex-wrap items-center justify-between gap-2 px-6 z-10 shadow-md">
           <div className="flex items-center gap-4">
             <Code2 className="w-5 h-5 text-[var(--forge-ember)] drop-shadow-[0_0_5px_var(--forge-glow)]" />
             <select

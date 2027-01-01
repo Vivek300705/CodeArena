@@ -202,7 +202,7 @@ export default function ProblemDetail() {
   const capitalize = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
 
   return (
-    <div className="flex flex-col md:flex-row h-[calc(100vh-64px)] bg-[var(--forge-bg)] font-ui overflow-hidden">
+    <div className="flex flex-col md:flex-row md:h-[calc(100vh-64px)] bg-[var(--forge-bg)] font-ui md:overflow-hidden">
       
       {/* ── LEFT PANEL (PROBLEM DETAILS) ── */}
       <div className="w-full md:w-[40%] flex flex-col border-r border-[var(--forge-border)] bg-[var(--forge-panel)] relative z-10">
@@ -376,7 +376,7 @@ export default function ProblemDetail() {
       </div>
 
       {/* ── RIGHT PANEL (EDITOR) ── */}
-      <div className="w-full md:w-[60%] flex flex-col relative bg-[#0D1117]">
+      <div className="w-full h-[75vh] md:h-auto md:w-[60%] flex flex-col relative bg-[#0D1117]">
         
         {/* Submitting Overlay */}
         <AnimatePresence>
@@ -395,7 +395,7 @@ export default function ProblemDetail() {
         </AnimatePresence>
 
         {/* Editor Toolbar */}
-        <div className="h-16 border-b border-[var(--forge-border)] bg-[var(--forge-bg)] flex items-center justify-between px-6 z-10 shadow-md">
+        <div className="min-h-16 shrink-0 py-2 border-b border-[var(--forge-border)] bg-[var(--forge-bg)] flex flex-wrap items-center justify-between gap-2 px-6 z-10 shadow-md">
           <div className="flex items-center gap-3">
             <Code2 className="w-5 h-5 text-[var(--forge-ember)] drop-shadow-[0_0_5px_var(--forge-glow)]" />
             <select
@@ -409,7 +409,7 @@ export default function ProblemDetail() {
             </select>
           </div>
           
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3 whitespace-nowrap">
             <ForgeButton 
               onClick={handleRun}
               disabled={isRunning || isSubmitting || problemLoading}
